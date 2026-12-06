@@ -1,0 +1,39 @@
+appId: com.zhub.app
+productName: zhub
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**
+  - resources/icon.png
+  - package.json
+extraResources:
+  - from: resources/catalog.json
+    to: catalog.json
+  - from: resources/app-config.json
+    to: app-config.json
+asar: true
+publish:
+  provider: github
+  owner: Mrzmiless
+  repo: zhub
+  releaseType: release
+win:
+  target: nsis
+  executableName: zhub
+  icon: resources/icon.png
+nsis:
+  artifactName: ${name}-${version}-setup.${ext}
+  shortcutName: ${productName}
+  uninstallDisplayName: ${productName}
+  createDesktopShortcut: always
+mac:
+  target: dmg
+  category: public.app-category.utilities
+  icon: resources/icon.png
+linux:
+  target:
+    - AppImage
+  category: Utility
+  icon: resources/icon.png
+npmRebuild: false

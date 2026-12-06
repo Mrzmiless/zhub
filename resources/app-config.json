@@ -1,0 +1,8 @@
+{
+  "github": {
+    "owner": "Mrzmiless",
+    "repo": "zhub"
+  },
+  "catalogUrl": "https://raw.githubusercontent.com/Mrzmiless/zhub/main/resources/catalog.json",
+  "checkTimeoutMs": 6000
+}
