@@ -6,53 +6,7 @@
   "minAppVersion": "0.2.0",
   "items": [
     {
-      "id": "demo-boas-vindas",
-      "name": "Pack de boas-vindas",
-      "description": "Item de exemplo para testar o download e a verificação. Descarrega um ficheiro pequeno diretamente do GitHub.",
-      "version": "1.0.0",
-      "kind": "pack",
-      "author": "zhub",
-      "tags": ["exemplo"],
-      "sizeBytes": 6000,
-      "artifact": {
-        "url": "https://raw.githubusercontent.com/electron/electron/main/README.md",
-        "fileName": "boas-vindas.md"
-      },
-      "install": {
-        "type": "download"
-      }
-    },
-    {
-      "id": "demo-notas-beta",
-      "name": "Notas do canal beta",
-      "description": "Exemplo de conteúdo do canal beta. Podes esconder esta tag nas Definições.",
-      "version": "0.2.0",
-      "kind": "pack",
-      "author": "zhub",
-      "tags": ["exemplo", "beta"],
-      "artifact": {
-        "url": "https://raw.githubusercontent.com/electron/electron/main/LICENSE",
-        "fileName": "licenca-electron.txt"
-      },
-      "install": {
-        "type": "download"
-      }
-    },
-    {
-      "id": "demo-pack-vip",
-      "name": "Pack VIP",
-      "description": "Exemplo de pack VIP. Desativa a tag vip nas Definições para o esconder da loja.",
-      "version": "3.1.0",
-      "kind": "pack",
-      "author": "zhub",
-      "tags": ["exemplo", "vip"],
-      "artifact": {
-        "url": "https://raw.githubusercontent.com/electron/electron/main/CODE_OF_CONDUCT.md",
-        "fileName": "codigo-de-conduta.md"
-      },
-      "install": {
-        "type": "download"
-      }
+
     }
   ]
 }
