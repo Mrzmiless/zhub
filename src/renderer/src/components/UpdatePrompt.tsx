@@ -8,9 +8,11 @@ interface UpdatePromptProps {
   downloadingApp: boolean
   appReady: boolean
   progress: UpdateProgress | null
+  checking: boolean
   onApplyCatalog: () => void
   onDownloadApp: () => void
   onInstallApp: () => void
+  onCheckAgain: () => void
   onDismiss: () => void
 }
 
@@ -20,23 +22,25 @@ export function UpdatePrompt({
   downloadingApp,
   appReady,
   progress,
+  checking,
   onApplyCatalog,
   onDownloadApp,
   onInstallApp,
+  onCheckAgain,
   onDismiss
 }: UpdatePromptProps) {
   const { app, catalog } = updates
   const percent = progress ? Math.max(0, Math.min(100, progress.percent)) : 0
 
   return (
-    <section className="update-prompt" aria-label="Atualizações disponíveis">
+    <section className="update-prompt" aria-label="Updates available">
       <header className="update-head">
         <span className="update-icon" aria-hidden="true">
           <RefreshCw size={20} strokeWidth={1.5} />
         </span>
         <div>
-          <h1>Atualizações disponíveis</h1>
-          <p className="muted small">Escolhe o que queres atualizar agora.</p>
+          <h1>Updates are here</h1>
+          <p className="muted small">Pick what you wanna update right now.</p>
         </div>
       </header>
 
@@ -45,23 +49,23 @@ export function UpdatePrompt({
           <div className="update-block-head">
             <span className="badge">
               <Package size={11} strokeWidth={1.5} aria-hidden="true" />
-              Lista
+              List
             </span>
-            <strong>Versão {catalog.version}</strong>
+            <strong>Version {catalog.version}</strong>
           </div>
 
           {catalog.notes ? <p className="muted small">{catalog.notes}</p> : null}
 
           {typeof catalog.itemCount === 'number' ? (
             <p className="muted small">
-              {catalog.itemCount} {catalog.itemCount === 1 ? 'item' : 'itens'} nesta lista.
+              {catalog.itemCount} {catalog.itemCount === 1 ? 'item' : 'items'} in this list.
             </p>
           ) : null}
 
           {catalog.blocked ? (
             <p className="update-warn">
-              Esta lista precisa do zhub {catalog.minAppVersion} ou superior. Atualiza
-              primeiro a app.
+              This list needs ZHUB {catalog.minAppVersion} or newer. Update the app
+              first.
             </p>
           ) : (
             <div className="update-block-actions">
@@ -72,7 +76,7 @@ export function UpdatePrompt({
                 onClick={onApplyCatalog}
               >
                 <Download size={14} strokeWidth={1.5} aria-hidden="true" />
-                {applyingCatalog ? 'A atualizar lista…' : 'Atualizar lista'}
+                {applyingCatalog ? 'Updating list…' : 'Update list'}
               </button>
             </div>
           )}
@@ -86,7 +90,7 @@ export function UpdatePrompt({
               <RotateCw size={11} strokeWidth={1.5} aria-hidden="true" />
               App
             </span>
-            <strong>Versão {app.version}</strong>
+            <strong>Version {app.version}</strong>
           </div>
 
           {app.releaseNotes ? (
@@ -104,10 +108,10 @@ export function UpdatePrompt({
               <div className="progress-row">
                 <span className="progress-label">
                   {appReady
-                    ? 'Download concluído'
+                    ? 'Download complete'
                     : progress && progress.total > 0
-                      ? `${percent}% · ${formatBytes(progress.transferred)} de ${formatBytes(progress.total)}`
-                      : 'A descarregar…'}
+                      ? `${percent}% · ${formatBytes(progress.transferred)} of ${formatBytes(progress.total)}`
+                      : 'Downloading…'}
                 </span>
               </div>
             </div>
@@ -117,7 +121,7 @@ export function UpdatePrompt({
             {appReady ? (
               <button type="button" className="button button-primary" onClick={onInstallApp}>
                 <RotateCw size={14} strokeWidth={1.5} aria-hidden="true" />
-                Reiniciar e instalar
+                Restart and install
               </button>
             ) : (
               <button
@@ -127,7 +131,7 @@ export function UpdatePrompt({
                 onClick={onDownloadApp}
               >
                 <Download size={14} strokeWidth={1.5} aria-hidden="true" />
-                {downloadingApp ? 'A descarregar…' : 'Descarregar atualização'}
+                {downloadingApp ? 'Downloading…' : 'Download update'}
               </button>
             )}
           </div>
@@ -135,8 +139,17 @@ export function UpdatePrompt({
       ) : null}
 
       <footer className="update-actions">
+        <button
+          type="button"
+          className="button"
+          disabled={checking}
+          onClick={onCheckAgain}
+        >
+          <RefreshCw size={14} strokeWidth={1.5} aria-hidden="true" />
+          {checking ? 'Checking…' : 'Check again'}
+        </button>
         <button type="button" className="button" onClick={onDismiss}>
-          {appReady ? 'Reiniciar mais tarde' : 'Continuar sem atualizar'}
+          {appReady ? 'Restart later' : 'Skip for now'}
         </button>
       </footer>
     </section>

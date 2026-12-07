@@ -8,13 +8,13 @@ export const ACTIVE_STATES: DownloadState[] = [
 ]
 
 export const STATE_LABEL: Record<DownloadState, string> = {
-  queued: 'Na fila',
-  downloading: 'A descarregar',
-  verifying: 'A verificar',
-  installing: 'A instalar',
-  done: 'Concluído',
-  error: 'Erro',
-  cancelled: 'Cancelado'
+  queued: 'Queued',
+  downloading: 'Downloading',
+  verifying: 'Verifying',
+  installing: 'Installing',
+  done: 'Done',
+  error: 'Error',
+  cancelled: 'Cancelled'
 }
 
 export function isActiveState(state: DownloadState): boolean {

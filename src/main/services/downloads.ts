@@ -54,7 +54,7 @@ export async function installItem(
   emit: (progress: DownloadProgress) => void
 ): Promise<void> {
   if (active.has(item.id)) {
-    throw new Error('Este item já está a ser instalado.')
+    throw new Error('This item is already installing.')
   }
 
   const needsChecksum =
@@ -63,7 +63,7 @@ export async function installItem(
 
   if (!item.artifact.sha256 && (needsChecksum || isExecutableKind)) {
     throw new Error(
-      'O catálogo não define um checksum SHA-256 para este item. Instalação bloqueada por segurança.'
+      "The catalog doesn't set a SHA-256 checksum for this item. Install blocked for safety."
     )
   }
 
@@ -117,7 +117,7 @@ export async function installItem(
     })
 
     if (!response.ok || !response.body) {
-      throw new Error(`O servidor respondeu com HTTP ${response.status}.`)
+      throw new Error(`The server responded with HTTP ${response.status}.`)
     }
 
     const contentLength = Number(response.headers.get('content-length'))
@@ -148,7 +148,7 @@ export async function installItem(
       digest.toLowerCase() !== item.artifact.sha256.toLowerCase()
     ) {
       throw new Error(
-        'O checksum SHA-256 não corresponde. O ficheiro pode estar corrompido ou ter sido adulterado.'
+        "The SHA-256 checksum doesn't match. The file may be corrupted or tampered with."
       )
     }
 
@@ -173,7 +173,7 @@ export async function installItem(
         await access(executablePath)
       } catch {
         throw new Error(
-          `O executável "${item.launch?.executable}" não foi encontrado depois da instalação.`
+          `The executable "${item.launch?.executable}" wasn't found after install.`
         )
       }
     }
@@ -196,10 +196,10 @@ export async function installItem(
 
     if (entry.controller.signal.aborted) {
       send('cancelled')
-      throw new Error('Instalação cancelada.')
+      throw new Error('Install cancelled.')
     }
 
-    const message = error instanceof Error ? error.message : 'Erro desconhecido no download.'
+    const message = error instanceof Error ? error.message : 'Unknown download error.'
     send('error', undefined, message)
     throw error
   } finally {
@@ -214,7 +214,7 @@ async function extractArchive(zipPath: string, dir: string): Promise<void> {
     onEntry(entry) {
       const mode = (entry.externalFileAttributes >>> 16) & 0xffff
       if ((mode & 0xf000) === 0xa000) {
-        throw new Error('O arquivo contém links simbólicos, que não são permitidos.')
+        throw new Error('The archive contains symlinks, which are not allowed.')
       }
     }
   })
@@ -228,7 +228,7 @@ async function runScript(
 ): Promise<void> {
   const extension = extname(scriptPath).toLowerCase()
   if (!SCRIPT_EXTENSIONS.has(extension)) {
-    throw new Error('Extensão de script não suportada.')
+    throw new Error('Unsupported script extension.')
   }
 
   const shell: ScriptShell =
@@ -284,12 +284,12 @@ async function runScript(
     })
 
     if (timedOut) {
-      throw new Error('O script excedeu o tempo limite de 10 minutos.')
+      throw new Error('The script went over the 10-minute limit.')
     }
 
     if (code !== 0) {
       throw new Error(
-        `O script terminou com código ${code}.${tail ? `\n${tail}` : ''}`
+        `The script exited with code ${code}.${tail ? `\n${tail}` : ''}`
       )
     }
   } finally {
@@ -318,7 +318,7 @@ function killTree(pid: number): void {
     try {
       process.kill(pid, 'SIGKILL')
     } catch {
-      // Processo já terminou.
+      // Process already exited.
     }
   }
 }

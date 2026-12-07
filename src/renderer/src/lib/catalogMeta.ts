@@ -4,8 +4,8 @@ import type { ItemKind } from '@shared/types'
 
 export const KIND_LABEL: Record<ItemKind, string> = {
   app: 'App',
-  game: 'Jogo',
-  tool: 'Ferramenta',
+  game: 'Game',
+  tool: 'Tool',
   pack: 'Pack'
 }
 

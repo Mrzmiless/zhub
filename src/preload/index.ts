@@ -1,7 +1,13 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { DownloadProgress, UpdateProgress, ZhubApi } from '@shared/types'
+import type {
+  DownloadProgress,
+  UpdateCheckEvent,
+  UpdateProgress,
+  ZhubApi
+} from '@shared/types'
 
 const api: ZhubApi = {
+  platform: process.platform,
   getPreferences: () => ipcRenderer.invoke('preferences:get'),
   savePreferences: (preferences) => ipcRenderer.invoke('preferences:save', preferences),
   getCatalog: () => ipcRenderer.invoke('catalog:get'),
@@ -18,6 +24,20 @@ const api: ZhubApi = {
   downloadAppUpdate: () => ipcRenderer.invoke('updates:download-app'),
   quitAndInstall: () => ipcRenderer.invoke('updates:quit-and-install'),
   applyCatalogUpdate: () => ipcRenderer.invoke('updates:apply-catalog'),
+  minimizeWindow: () => ipcRenderer.invoke('window:minimize'),
+  toggleMaximizeWindow: () => ipcRenderer.invoke('window:toggle-maximize'),
+  closeWindow: () => ipcRenderer.invoke('window:close'),
+  isWindowMaximized: () => ipcRenderer.invoke('window:is-maximized'),
+  adminIsConfigured: () => ipcRenderer.invoke('admin:is-configured'),
+  adminUnlock: (password) => ipcRenderer.invoke('admin:unlock', password),
+  adminValidateCatalog: (raw) => ipcRenderer.invoke('admin:validate-catalog', raw),
+  adminHashFile: () => ipcRenderer.invoke('admin:hash-file'),
+  adminSaveCatalog: (content) => ipcRenderer.invoke('admin:save-catalog', content),
+  adminCopyCatalog: (content) => ipcRenderer.invoke('admin:copy-catalog', content),
+  onWindowMaximizedChange: (callback) =>
+    subscribe<boolean>('window:maximized-changed', callback),
+  onUpdatesChecked: (callback) =>
+    subscribe<UpdateCheckEvent>('updates:checked', callback),
   onDownloadProgress: (callback) => subscribe<DownloadProgress>('download:progress', callback),
   onUpdateProgress: (callback) => subscribe<UpdateProgress>('update:progress', callback)
 }

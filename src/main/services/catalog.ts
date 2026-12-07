@@ -30,9 +30,9 @@ const SCRIPT_EXTENSIONS = ['.ps1', '.cmd', '.bat']
 const EMPTY_CATALOG: ParsedCatalog = { version: '0', items: [] }
 
 /**
- * Devolve a lista mais recente entre o catálogo empacotado e o catálogo
- * atualizado pelo utilizador. Se a lista do utilizador estiver corrompida,
- * cai automaticamente para a versão empacotada.
+ * Returns the newest list between the bundled catalog and the catalog
+ * updated by the user. If the user list is corrupted, it automatically
+ * falls back to the bundled version.
  */
 export async function listCatalog(): Promise<CatalogSnapshot> {
   const [bundled, user] = await Promise.all([
@@ -60,14 +60,53 @@ export async function readCatalogFile(file: string): Promise<ParsedCatalog | nul
 }
 
 export function parseCatalog(raw: unknown): ParsedCatalog | null {
-  // Compatibilidade com o formato antigo (array simples).
+  return parseCatalogInternal(raw, null)
+}
+
+/**
+ * Same as `parseCatalog`, but also returns the reasons why items or fields
+ * were rejected. Used by the admin page's catalog builder.
+ */
+export function validateCatalog(raw: unknown): {
+  catalog: ParsedCatalog | null
+  errors: string[]
+} {
+  const errors: string[] = []
+  const catalog = parseCatalogInternal(raw, errors)
+  return { catalog, errors }
+}
+
+function parseCatalogInternal(
+  raw: unknown,
+  errors: string[] | null
+): ParsedCatalog | null {
+  // Compatibility with the old format (plain array).
   if (Array.isArray(raw)) {
-    return { version: '0', items: parseItems(raw) }
+    return { version: '0', items: parseItems(raw, errors) }
   }
 
-  if (!isRecord(raw)) return null
-  if (!isString(raw.version) || raw.version.length === 0 || raw.version.length > 40) return null
-  if (!Array.isArray(raw.items)) return null
+  if (!isRecord(raw)) {
+    errors?.push('The catalog must be a JSON object.')
+    return null
+  }
+
+  if (!isString(raw.version) || raw.version.length === 0 || raw.version.length > 40) {
+    errors?.push('The catalog version is required (max 40 characters).')
+    return null
+  }
+
+  if (!Array.isArray(raw.items)) {
+    errors?.push('The catalog needs an "items" array.')
+    return null
+  }
+
+  if (raw.notes !== undefined && !isString(raw.notes)) {
+    errors?.push('"notes" must be text.')
+  }
+
+  if (raw.minAppVersion !== undefined && !isString(raw.minAppVersion)) {
+    errors?.push('"minAppVersion" must be text.')
+  }
 
   return {
     version: raw.version,
@@ -76,11 +115,11 @@ export function parseCatalog(raw: unknown): ParsedCatalog | null {
     minAppVersion: isString(raw.minAppVersion)
       ? raw.minAppVersion.slice(0, 40)
       : undefined,
-    items: parseItems(raw.items)
+    items: parseItems(raw.items, errors)
   }
 }
 
-/** Grava a lista aplicada, guardando a anterior como backup. */
+/** Writes the applied list, keeping the previous one as a backup. */
 export async function applyUserCatalog(catalog: ParsedCatalog): Promise<void> {
   const existing = await readJson<unknown>(paths.userCatalog, null)
   if (existing !== null) {
@@ -89,22 +128,42 @@ export async function applyUserCatalog(catalog: ParsedCatalog): Promise<void> {
   await writeJsonAtomic(paths.userCatalog, catalog)
 }
 
-function parseItems(raw: unknown[]): CatalogItem[] {
+function parseItems(raw: unknown[], errors: string[] | null): CatalogItem[] {
   const seen = new Set<string>()
   const items: CatalogItem[] = []
 
-  for (const entry of raw) {
-    const item = parseItem(entry)
-    if (!item || seen.has(item.id)) continue
+  raw.forEach((entry, index) => {
+    const item = parseItem(entry, errors, index)
+    if (!item) return
+
+    if (seen.has(item.id)) {
+      errors?.push(`Item ${index + 1}: id "${item.id}" already exists.`)
+      return
+    }
+
     seen.add(item.id)
     items.push(item)
-  }
+  })
 
   return items
 }
 
-function parseItem(value: unknown): CatalogItem | null {
-  if (!isRecord(value)) return null
+function parseItem(
+  value: unknown,
+  errors: string[] | null,
+  index: number
+): CatalogItem | null {
+  const label =
+    isRecord(value) && isString(value.id) && value.id.length > 0
+      ? `Item "${value.id}"`
+      : `Item ${index + 1}`
+
+  const fail = (message: string): null => {
+    errors?.push(`${label}: ${message}`)
+    return null
+  }
+
+  if (!isRecord(value)) return fail('must be a JSON object.')
 
   const {
     id,
@@ -120,46 +179,106 @@ function parseItem(value: unknown): CatalogItem | null {
     launch
   } = value
 
-  if (!isString(id) || !ID_PATTERN.test(id)) return null
-  if (!isString(name) || name.length === 0 || name.length > 80) return null
-  if (!isString(description) || description.length > 500) return null
-  if (!isString(version) || version.length === 0 || version.length > 40) return null
-  if (!isString(kind) || !KINDS.includes(kind as ItemKind)) return null
+  if (!isString(id) || !ID_PATTERN.test(id)) {
+    return fail('invalid id. Use lowercase letters, numbers, dot, hyphen or underscore.')
+  }
+  if (!isString(name) || name.length === 0 || name.length > 80) {
+    return fail('name is required (max 80 characters).')
+  }
+  if (!isString(description) || description.length > 500) {
+    return fail('description is required (max 500 characters).')
+  }
+  if (!isString(version) || version.length === 0 || version.length > 40) {
+    return fail('version is required (max 40 characters).')
+  }
+  if (!isString(kind) || !KINDS.includes(kind as ItemKind)) {
+    return fail('kind must be app, game, tool or pack.')
+  }
+  if (author !== undefined && !isString(author)) {
+    return fail('author must be text.')
+  }
+  if (tags !== undefined && !Array.isArray(tags)) {
+    return fail('tags must be a list.')
+  }
+  if (
+    sizeBytes !== undefined &&
+    (typeof sizeBytes !== 'number' || !Number.isFinite(sizeBytes) || sizeBytes <= 0)
+  ) {
+    return fail('size must be a positive number.')
+  }
+
+  if (Array.isArray(tags)) {
+    if (tags.length > 8) {
+      errors?.push(`${label}: only 8 tags allowed.`)
+    }
+
+    tags.forEach((tag) => {
+      if (!isString(tag) || !TAG_PATTERN.test(tag.trim().toLowerCase())) {
+        errors?.push(`${label}: invalid tag "${String(tag)}".`)
+      }
+    })
+  }
 
   const parsedArtifact = parseArtifact(artifact)
-  if (!parsedArtifact) return null
+  if (!parsedArtifact) {
+    return fail(
+      'invalid artifact. Needs an HTTPS URL, a valid fileName and a 64-character hex sha256 (when provided).'
+    )
+  }
 
   const parsedInstall = parseInstall(install)
-  if (!parsedInstall) return null
+  if (!parsedInstall) {
+    return fail('invalid install. Use download, archive or script.')
+  }
 
   if (
     (parsedInstall.type === 'archive' || parsedInstall.type === 'script') &&
     !parsedArtifact.sha256
   ) {
-    return null
+    return fail(`${parsedInstall.type} items need a sha256.`)
+  }
+
+  // Plain downloads can skip the checksum, but executable kinds
+  // (app/game/tool) would then be blocked by the download service.
+  if (
+    parsedInstall.type === 'download' &&
+    ['app', 'game', 'tool'].includes(kind) &&
+    !parsedArtifact.sha256
+  ) {
+    errors?.push(
+      `${label}: ${kind} items need a sha256 to be installable.`
+    )
   }
 
   if (
     parsedInstall.type === 'archive' &&
     !parsedArtifact.fileName.toLowerCase().endsWith('.zip')
   ) {
-    return null
+    return fail('an archive must point to a .zip file.')
   }
 
   if (parsedInstall.type === 'script') {
     const extension = extensionOf(parsedArtifact.fileName)
-    if (!SCRIPT_EXTENSIONS.includes(extension)) return null
-    if (parsedInstall.shell === 'powershell' && extension !== '.ps1') return null
-    if (parsedInstall.shell === 'cmd' && extension === '.ps1') return null
+    if (!SCRIPT_EXTENSIONS.includes(extension)) {
+      return fail('a script must be .ps1, .cmd or .bat.')
+    }
+    if (parsedInstall.shell === 'powershell' && extension !== '.ps1') {
+      return fail('PowerShell scripts must use .ps1.')
+    }
+    if (parsedInstall.shell === 'cmd' && extension === '.ps1') {
+      return fail('cmd scripts cannot use .ps1.')
+    }
   }
 
-  // Compatibilidade com `artifact.executable` do formato antigo.
+  // Compatibility with `artifact.executable` from the old format.
   const legacyExecutable =
     isRecord(artifact) && isString(artifact.executable) ? artifact.executable : undefined
   const parsedLaunch = parseLaunch(
     launch === undefined && legacyExecutable ? { executable: legacyExecutable } : launch
   )
-  if (launch !== undefined && parsedLaunch === null) return null
+  if (launch !== undefined && parsedLaunch === null) {
+    return fail('invalid launch. The executable must be a path relative to the item.')
+  }
 
   return {
     id,

@@ -17,7 +17,7 @@ export function formatBytes(bytes?: number): string {
 export function formatDate(iso: string): string {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return '—'
-  return new Intl.DateTimeFormat('pt-PT', { dateStyle: 'medium' }).format(date)
+  return new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' }).format(date)
 }
 
 export function errorMessage(error: unknown): string {
@@ -27,5 +27,5 @@ export function errorMessage(error: unknown): string {
     .replace(/^Error:\s*/, '')
     .trim()
 
-  return cleaned || 'Erro inesperado.'
+  return cleaned || 'Something went wrong.'
 }

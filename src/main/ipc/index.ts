@@ -12,14 +12,23 @@ import {
   uninstallItem
 } from '../services/installed'
 import { cancelInstall, installItem, isInstalling } from '../services/downloads'
+import {
+  copyCatalogToClipboard,
+  hashLocalFile,
+  isAdminConfigured,
+  saveCatalogFile,
+  validateCatalogForAdmin,
+  verifyAdminPassword
+} from '../services/admin'
+import { notify } from '../services/notifications'
 import { paths } from '../services/paths'
 import {
   applyCatalogUpdate,
-  checkUpdates,
   downloadAppUpdate,
   quitAndInstall,
   updateEvents
 } from '../services/updates'
+import { checkUpdatesNow } from '../services/updateWatcher'
 
 const ID_PATTERN = /^[a-z0-9][a-z0-9._-]{0,63}$/
 
@@ -36,18 +45,43 @@ export function registerIpcHandlers(): void {
 
     const [catalog, preferences] = await Promise.all([listCatalog(), getPreferences()])
     const item = catalog.items.find((entry) => entry.id === id)
-    if (!item) throw new Error('Item não encontrado no catálogo.')
+    if (!item) throw new Error('Item not found in the catalog.')
 
     if (item.install.type === 'script' && !preferences.allowScripts) {
       throw new Error(
-        'Os scripts de instalação estão desativados. Ativa-os nas Definições.'
+        'Install scripts are off. Turn them on in Settings.'
       )
     }
 
     const sender = event.sender
+    let started = false
+    let settled = false
+
     await installItem(item, (progress) => {
       if (!sender.isDestroyed()) {
         sender.send('download:progress', progress)
+      }
+
+      if (!started) {
+        started = true
+        notify({
+          title: 'Download started',
+          body: `${item.name} is downloading.`
+        })
+      }
+
+      if (progress.state === 'done' && !settled) {
+        settled = true
+        notify({
+          title: 'Download complete',
+          body: `${item.name} installed successfully.`
+        })
+      } else if (progress.state === 'error' && !settled) {
+        settled = true
+        notify({
+          title: 'Download failed',
+          body: `${item.name}: ${progress.error ?? 'unknown error'}`
+        })
       }
     })
   })
@@ -63,7 +97,7 @@ export function registerIpcHandlers(): void {
 
     if (entry.executablePath) {
       if (!isSafeExecutable(entry.dir, entry.executablePath)) {
-        throw new Error('Executável inválido. Remove e instala o item novamente.')
+        throw new Error('Invalid executable. Remove and reinstall the item.')
       }
 
       await spawnDetached(
@@ -94,7 +128,7 @@ export function registerIpcHandlers(): void {
   ipcMain.handle('installed:uninstall', async (_event, id: unknown) => {
     assertId(id)
     if (isInstalling(id)) {
-      throw new Error('Espera que a instalação termine antes de remover.')
+      throw new Error('Wait for the install to finish before removing.')
     }
     await uninstallItem(id)
   })
@@ -103,6 +137,29 @@ export function registerIpcHandlers(): void {
     await mkdir(paths.library, { recursive: true })
     const error = await shell.openPath(paths.library)
     if (error) throw new Error(error)
+  })
+
+  ipcMain.handle('window:minimize', (event) => {
+    BrowserWindow.fromWebContents(event.sender)?.minimize()
+  })
+
+  ipcMain.handle('window:toggle-maximize', (event) => {
+    const window = BrowserWindow.fromWebContents(event.sender)
+    if (!window) return
+
+    if (window.isMaximized()) {
+      window.unmaximize()
+    } else {
+      window.maximize()
+    }
+  })
+
+  ipcMain.handle('window:close', (event) => {
+    BrowserWindow.fromWebContents(event.sender)?.close()
+  })
+
+  ipcMain.handle('window:is-maximized', (event) => {
+    return BrowserWindow.fromWebContents(event.sender)?.isMaximized() ?? false
   })
 
   ipcMain.handle(
@@ -119,12 +176,30 @@ export function registerIpcHandlers(): void {
     }
   )
 
-  ipcMain.handle('updates:check', () => checkUpdates())
+  ipcMain.handle('updates:check', () => checkUpdatesNow())
   ipcMain.handle('updates:download-app', () => downloadAppUpdate())
   ipcMain.handle('updates:quit-and-install', () => {
     quitAndInstall()
   })
   ipcMain.handle('updates:apply-catalog', () => applyCatalogUpdate())
+
+  ipcMain.handle('admin:is-configured', () => isAdminConfigured())
+  ipcMain.handle('admin:unlock', (_event, password: unknown) => {
+    if (typeof password !== 'string') return false
+    return verifyAdminPassword(password)
+  })
+  ipcMain.handle('admin:validate-catalog', (_event, raw: unknown) =>
+    validateCatalogForAdmin(raw)
+  )
+  ipcMain.handle('admin:hash-file', () => hashLocalFile())
+  ipcMain.handle('admin:save-catalog', (_event, content: unknown) => {
+    if (typeof content !== 'string') throw new Error('Invalid content.')
+    return saveCatalogFile(content)
+  })
+  ipcMain.handle('admin:copy-catalog', (_event, content: unknown) => {
+    if (typeof content !== 'string') throw new Error('Invalid content.')
+    copyCatalogToClipboard(content)
+  })
 
   updateEvents.on('download-progress', (progress) => {
     broadcast('update:progress', progress)
@@ -134,7 +209,7 @@ export function registerIpcHandlers(): void {
 async function getInstalledEntry(id: string) {
   const installed = await listInstalled()
   const entry = findInstalled(installed, id)
-  if (!entry) throw new Error('Item não está instalado.')
+  if (!entry) throw new Error("Item isn't installed.")
   return entry
 }
 
@@ -165,6 +240,6 @@ function broadcast(channel: string, payload: unknown): void {
 
 function assertId(id: unknown): asserts id is string {
   if (typeof id !== 'string' || !ID_PATTERN.test(id)) {
-    throw new Error('Identificador inválido.')
+    throw new Error('Invalid identifier.')
   }
 }

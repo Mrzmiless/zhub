@@ -29,8 +29,8 @@ export function DownloadsPage({ progress, onCancel, onGoToCatalog }: DownloadsPa
       <header className="page-header">
         <div>
           <p className="eyebrow">Downloads</p>
-          <h1>Transferências</h1>
-          <p className="muted">Acompanha o que está a ser descarregado e instalado.</p>
+          <h1>Your downloads</h1>
+          <p className="muted">See what you&apos;re grabbing and installing right now.</p>
         </div>
       </header>
 
@@ -39,10 +39,10 @@ export function DownloadsPage({ progress, onCancel, onGoToCatalog }: DownloadsPa
           <span className="empty-icon">
             <Download size={30} strokeWidth={1.5} aria-hidden="true" />
           </span>
-          <h2>Ainda não há downloads</h2>
-          <p className="muted">Escolhe um item na loja para começar.</p>
+          <h2>No downloads yet</h2>
+          <p className="muted">Pick something from the store to get started.</p>
           <button type="button" className="button button-primary" onClick={onGoToCatalog}>
-            Ir para a loja
+            Go to the store
           </button>
         </div>
       ) : (
@@ -83,7 +83,7 @@ export function DownloadsPage({ progress, onCancel, onGoToCatalog }: DownloadsPa
                         className="link-button"
                         onClick={() => onCancel(entry.itemId)}
                       >
-                        Cancelar
+                        Cancel
                       </button>
                     ) : null}
                   </div>

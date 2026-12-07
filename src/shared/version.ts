@@ -1,6 +1,6 @@
 /**
- * Comparação simples de versões. Suporta formatos como `1.2.3`, `v1.2.3`,
- * `2026.12.06.1` e `1.2.3-beta`. Devolve <0, 0 ou >0.
+ * Simple version comparison. Supports formats like `1.2.3`, `v1.2.3`,
+ * `2026.12.06.1` and `1.2.3-beta`. Returns <0, 0 or >0.
  */
 export function compareVersions(a: string, b: string): number {
   const left = tokenize(a)

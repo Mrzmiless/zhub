@@ -1,11 +1,11 @@
 export type ItemKind = 'app' | 'game' | 'tool' | 'pack'
 
 export interface Artifact {
-  /** URL https de onde o ficheiro é descarregado. */
+  /** HTTPS URL the file is downloaded from. */
   url: string
-  /** Nome do ficheiro final (sem diretórios). */
+  /** Final file name (no directories). */
   fileName: string
-  /** SHA-256 esperado. Obrigatório para archives e scripts. */
+  /** Expected SHA-256. Required for archives and scripts. */
   sha256?: string
 }
 
@@ -14,14 +14,14 @@ export type ScriptShell = 'powershell' | 'cmd'
 
 export interface InstallSpec {
   type: InstallType
-  /** Só para scripts: powershell ou cmd. */
+  /** Scripts only: powershell or cmd. */
   shell?: ScriptShell
-  /** Argumentos passados ao script. Nunca uma string de shell. */
+  /** Args passed to the script. Never a shell string. */
   args?: string[]
 }
 
 export interface LaunchSpec {
-  /** Executável relativo à pasta do item. */
+  /** Executable relative to the item folder. */
   executable: string
   args?: string[]
 }
@@ -41,22 +41,22 @@ export interface CatalogItem {
 }
 
 export interface CatalogSnapshot {
-  /** Versão da lista (independente da versão da app). */
+  /** List version (independent of the app version). */
   version: string
   updatedAt?: string
   notes?: string
-  /** Versão mínima da app exigida por esta lista. */
+  /** Minimum app version required by this list. */
   minAppVersion?: string
   source: 'bundled' | 'user'
   items: CatalogItem[]
 }
 
 export interface Preferences {
-  /** Tags desativadas pelo utilizador; itens com estas tags ficam escondidos. */
+  /** Tags disabled by the user; items with these tags stay hidden. */
   disabledTags: string[]
   checkUpdatesOnStartup: boolean
   autoApplyCatalogUpdates: boolean
-  /** Scripts de instalação exigem opt-in explícito. */
+  /** Install scripts need explicit opt-in. */
   allowScripts: boolean
 }
 
@@ -113,7 +113,7 @@ export interface CatalogUpdateInfo {
   notes?: string
   itemCount?: number
   minAppVersion?: string
-  /** A lista exige uma versão da app superior à atual. */
+  /** The list needs a newer app version than the current one. */
   blocked?: boolean
   error?: string
 }
@@ -124,6 +124,12 @@ export interface UpdateCheckResult {
   catalog: CatalogUpdateInfo
 }
 
+export interface UpdateCheckEvent {
+  result: UpdateCheckResult
+  /** True when there's a version that hasn't been announced yet. */
+  hasNew: boolean
+}
+
 export interface UpdateProgress {
   percent: number
   transferred: number
@@ -131,7 +137,30 @@ export interface UpdateProgress {
   bytesPerSecond: number
 }
 
+/** Catalog without source metadata, used by the admin builder. */
+export interface CatalogDocument {
+  version: string
+  updatedAt?: string
+  notes?: string
+  minAppVersion?: string
+  items: CatalogItem[]
+}
+
+export interface AdminValidationResult {
+  ok: boolean
+  errors: string[]
+  catalog?: CatalogDocument
+}
+
+export interface AdminFileHash {
+  fileName: string
+  sizeBytes: number
+  sha256: string
+}
+
 export interface ZhubApi {
+  /** Main process platform (win32, darwin, linux…). */
+  platform: string
   getPreferences(): Promise<Preferences>
   savePreferences(preferences: Preferences): Promise<Preferences>
   getCatalog(): Promise<CatalogSnapshot>
@@ -148,6 +177,18 @@ export interface ZhubApi {
   downloadAppUpdate(): Promise<void>
   quitAndInstall(): Promise<void>
   applyCatalogUpdate(): Promise<CatalogSnapshot>
+  minimizeWindow(): Promise<void>
+  toggleMaximizeWindow(): Promise<void>
+  closeWindow(): Promise<void>
+  isWindowMaximized(): Promise<boolean>
+  adminIsConfigured(): Promise<boolean>
+  adminUnlock(password: string): Promise<boolean>
+  adminValidateCatalog(raw: unknown): Promise<AdminValidationResult>
+  adminHashFile(): Promise<AdminFileHash | null>
+  adminSaveCatalog(content: string): Promise<string | null>
+  adminCopyCatalog(content: string): Promise<void>
+  onWindowMaximizedChange(callback: (maximized: boolean) => void): () => void
+  onUpdatesChecked(callback: (event: UpdateCheckEvent) => void): () => void
   onDownloadProgress(callback: (progress: DownloadProgress) => void): () => void
   onUpdateProgress(callback: (progress: UpdateProgress) => void): () => void
 }

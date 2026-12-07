@@ -82,10 +82,10 @@ export function CatalogPage({
     <div className="page">
       <header className="page-header">
         <div>
-          <p className="eyebrow">Loja</p>
-          <h1>Catálogo</h1>
+          <p className="eyebrow">Store</p>
+          <h1>Here&apos;s the stuff</h1>
           <p className="muted">
-            Lista {catalogVersion} · jogos, apps e packs prontos a instalar.
+            List {catalogVersion} · games, apps and packs, ready to grab.
           </p>
         </div>
         <div className="search-field">
@@ -93,7 +93,7 @@ export function CatalogPage({
           <input
             className="search"
             type="search"
-            placeholder="Procurar no catálogo…"
+            placeholder="Search the catalog…"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
@@ -106,7 +106,7 @@ export function CatalogPage({
           className={`chip${kindFilter === 'all' ? ' is-active' : ''}`}
           onClick={() => setKindFilter('all')}
         >
-          Tudo
+          All
           <span className="chip-count">{visibleCatalog.length}</span>
         </button>
         {KINDS.map((kind) => {
@@ -150,10 +150,10 @@ export function CatalogPage({
 
       {hiddenCount > 0 ? (
         <p className="hidden-note">
-          {hiddenCount} {hiddenCount === 1 ? 'item escondido' : 'itens escondidos'} pelas
-          preferências.
+          {hiddenCount} {hiddenCount === 1 ? 'item' : 'items'} hidden by your
+          preferences.
           <button type="button" className="link-button" onClick={onOpenSettings}>
-            Gerir tags
+            Manage tags
           </button>
         </p>
       ) : null}
@@ -163,10 +163,10 @@ export function CatalogPage({
           <span className="empty-icon">
             <Inbox size={30} strokeWidth={1.5} aria-hidden="true" />
           </span>
-          <h2>A lista está vazia</h2>
-          <p className="muted">Verifica se há uma atualização da lista nas Definições.</p>
+          <h2>The list is empty</h2>
+          <p className="muted">Check Settings for a list update.</p>
           <button type="button" className="ghost" onClick={onOpenSettings}>
-            Abrir Definições
+            Open Settings
           </button>
         </div>
       ) : filtered.length === 0 ? (
@@ -174,8 +174,8 @@ export function CatalogPage({
           <span className="empty-icon">
             <SearchX size={30} strokeWidth={1.5} aria-hidden="true" />
           </span>
-          <h2>Sem resultados</h2>
-          <p className="muted">Tenta outro termo ou muda os filtros.</p>
+          <h2>Nothing found</h2>
+          <p className="muted">Try another search or switch up the filters.</p>
         </div>
       ) : (
         <div className="card-grid">
@@ -196,7 +196,7 @@ export function CatalogPage({
                     <KindIcon size={16} strokeWidth={1.5} />
                   </span>
                   <span className="badge">{KIND_LABEL[item.kind]}</span>
-                  {installedEntry ? <span className="badge badge-success">Instalado</span> : null}
+                  {installedEntry ? <span className="badge badge-success">Installed</span> : null}
                   {item.tags.slice(0, 3).map((tag) => (
                     <span key={tag} className="badge badge-tag">
                       #{tag}
@@ -222,7 +222,7 @@ export function CatalogPage({
                 <div className="card-action">
                   {scriptLocked ? (
                     <button type="button" className="button" onClick={onOpenSettings}>
-                      Ativar scripts nas Definições
+                      Enable scripts in Settings
                     </button>
                   ) : busy && entry ? (
                     <div className="progress-block">
@@ -247,7 +247,7 @@ export function CatalogPage({
                           className="link-button"
                           onClick={() => onCancel(item.id)}
                         >
-                          Cancelar
+                          Cancel
                         </button>
                       </div>
                     </div>
@@ -257,7 +257,7 @@ export function CatalogPage({
                       className="button button-primary"
                       onClick={() => onInstall(item)}
                     >
-                      {canUpdate ? 'Atualizar' : installedEntry ? 'Reinstalar' : 'Instalar'}
+                      {canUpdate ? 'Update' : installedEntry ? 'Reinstall' : 'Install'}
                     </button>
                   )}
                 </div>

@@ -41,6 +41,9 @@ export const paths = {
   get catalogBackup(): string {
     return join(app.getPath('userData'), 'catalog.backup.json')
   },
+  get adminKey(): string {
+    return join(app.getPath('userData'), 'admin-key.json')
+  },
   get bundledCatalog(): string {
     return app.isPackaged
       ? join(process.resourcesPath, 'catalog.json')

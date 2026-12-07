@@ -1,9 +1,17 @@
 import { join } from 'node:path'
-import { app, BrowserWindow, session, shell } from 'electron'
+import { app, BrowserWindow, Menu, nativeImage, session, shell, Tray } from 'electron'
 import icon from '../../resources/icon.png?asset'
 import { registerIpcHandlers } from './ipc'
+import { notify } from './services/notifications'
+import {
+  checkUpdatesNow,
+  startUpdateWatcher,
+  stopUpdateWatcher
+} from './services/updateWatcher'
 
 let mainWindow: BrowserWindow | null = null
+let tray: Tray | null = null
+let isQuitting = false
 
 const gotSingleInstanceLock = app.requestSingleInstanceLock()
 
@@ -11,33 +19,43 @@ if (!gotSingleInstanceLock) {
   app.quit()
 } else {
   app.on('second-instance', () => {
-    if (!mainWindow) return
-    if (mainWindow.isMinimized()) mainWindow.restore()
-    mainWindow.focus()
+    showMainWindow()
   })
 
   app.whenReady().then(() => {
     app.setAppUserModelId('com.zhub.app')
 
-    // Nada de câmara, microfone, notificações, etc. sem implementação explícita.
+    // No camera, microphone, notifications, etc. without explicit implementation.
     session.defaultSession.setPermissionRequestHandler((_webContents, _permission, callback) => {
       callback(false)
     })
 
     registerIpcHandlers()
     createWindow()
+    createTray()
+    startUpdateWatcher()
 
     app.on('activate', () => {
-      if (BrowserWindow.getAllWindows().length === 0) createWindow()
+      showMainWindow()
     })
   })
 
+  app.on('before-quit', () => {
+    isQuitting = true
+    stopUpdateWatcher()
+    tray?.destroy()
+    tray = null
+  })
+
   app.on('window-all-closed', () => {
-    if (process.platform !== 'darwin') app.quit()
+    // With a tray the app keeps running in the background; without one it closes as usual.
+    if (!isQuitting && !tray) app.quit()
   })
 }
 
 function createWindow(): void {
+  const isMac = process.platform === 'darwin'
+
   mainWindow = new BrowserWindow({
     width: 1180,
     height: 760,
@@ -46,15 +64,21 @@ function createWindow(): void {
     show: false,
     autoHideMenuBar: true,
     backgroundColor: '#050505',
-    title: 'zhub',
+    title: 'ZHUB',
     icon,
+    // Windows/Linux use the title bar drawn by the renderer; on macOS
+    // the native traffic lights stay with the bar hidden.
+    frame: isMac,
+    titleBarStyle: isMac ? 'hiddenInset' : 'default',
+    trafficLightPosition: isMac ? { x: 16, y: 15 } : undefined,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: true,
       contextIsolation: true,
       nodeIntegration: false,
       webSecurity: true,
-      spellcheck: false
+      spellcheck: false,
+      backgroundThrottling: true
     }
   })
 
@@ -62,11 +86,27 @@ function createWindow(): void {
     mainWindow?.show()
   })
 
+  // Closing the window keeps the app in the system tray.
+  mainWindow.on('close', (event) => {
+    if (isQuitting) return
+    event.preventDefault()
+    mainWindow?.hide()
+  })
+
   mainWindow.on('closed', () => {
     mainWindow = null
   })
 
-  // Links externos abrem no browser do sistema; nada de janelas Electron arbitrárias.
+  // Keeps the title bar maximize/restore button in sync.
+  mainWindow.on('maximize', () => {
+    mainWindow?.webContents.send('window:maximized-changed', true)
+  })
+
+  mainWindow.on('unmaximize', () => {
+    mainWindow?.webContents.send('window:maximized-changed', false)
+  })
+
+  // External links open in the system browser; no arbitrary Electron windows.
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('https://')) {
       void shell.openExternal(url)
@@ -74,7 +114,7 @@ function createWindow(): void {
     return { action: 'deny' }
   })
 
-  // Impede que o renderer navegue para fora da app.
+  // Stops the renderer from navigating outside the app.
   mainWindow.webContents.on('will-navigate', (event, url) => {
     const devServerUrl = process.env['ELECTRON_RENDERER_URL']
     if (!devServerUrl || !url.startsWith(devServerUrl)) {
@@ -88,4 +128,69 @@ function createWindow(): void {
   } else {
     void mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
   }
+}
+
+function createTray(): void {
+  if (tray) return
+
+  const size = process.platform === 'darwin' ? 18 : 16
+  const image = nativeImage
+    .createFromPath(icon)
+    .resize({ width: size, height: size, quality: 'best' })
+
+  try {
+    tray = new Tray(image)
+  } catch {
+    tray = null
+    return
+  }
+
+  tray.setToolTip('ZHUB')
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      { label: 'Open ZHUB', click: () => showMainWindow() },
+      {
+        label: 'Check for updates',
+        click: () => {
+          void checkUpdatesNow({ notify: true })
+            .then((result) => {
+              const hasUpdate =
+                result.app.available ||
+                (result.catalog.available && !result.catalog.blocked)
+
+              if (!hasUpdate) {
+                notify({
+                  title: 'ZHUB is up to date',
+                  body: 'No app or list updates right now.'
+                })
+              }
+            })
+            .catch(() => undefined)
+        }
+      },
+      { type: 'separator' },
+      { label: 'Quit', click: () => quitApp() }
+    ])
+  )
+
+  tray.on('click', () => showMainWindow())
+  tray.on('double-click', () => showMainWindow())
+}
+
+function showMainWindow(): void {
+  if (isQuitting) return
+
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    createWindow()
+    return
+  }
+
+  if (mainWindow.isMinimized()) mainWindow.restore()
+  mainWindow.show()
+  mainWindow.focus()
+}
+
+function quitApp(): void {
+  isQuitting = true
+  app.quit()
 }

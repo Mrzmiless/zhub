@@ -21,7 +21,7 @@ export function Toast({ toast, onClose }: ToastProps) {
   return (
     <div className={`toast toast-${toast.tone}`} role="status">
       <span>{toast.text}</span>
-      <button type="button" className="toast-close" onClick={onClose} aria-label="Fechar">
+      <button type="button" className="toast-close" onClick={onClose} aria-label="Close">
         <X size={14} strokeWidth={1.5} aria-hidden="true" />
       </button>
     </div>

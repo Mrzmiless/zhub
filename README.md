@@ -1,192 +1,194 @@
 # zhub
 
-Hub desktop local para distribuir apps, jogos e packs. Sem contas, sem login e sem
-perfis: cada pessoa instala o zhub, vê o catálogo e ativa nas Definições as tags que quer
-esconder.
+A local desktop hub for sharing apps, games and packs. No accounts, no login, no
+profiles: everyone installs zhub, sees the catalog, and flips off the tags they don't
+want in Settings.
 
 ## Stack
 
 - **Electron 45** + **electron-vite 6** + **Vite 8**
 - **React 19** + **TypeScript**
-- **lucide-react** para ícones SVG monocromáticos (stroke 1.5px)
-- **electron-updater** para atualizações da app via GitHub Releases
-- **extract-zip** para arquivos `.zip`
-- **electron-builder** para instaladores (NSIS no Windows)
-- IPC tipado entre processo principal e renderer, com `sandbox`, `contextIsolation` e sem
-  `nodeIntegration`
+- **lucide-react** for monochrome SVG icons (1.5px stroke)
+- **electron-updater** for app updates through GitHub Releases
+- **extract-zip** for `.zip` archives
+- **electron-builder** for installers (NSIS on Windows)
+- Typed IPC between the main process and the renderer, with `sandbox`,
+  `contextIsolation` and no `nodeIntegration`
 
-## Começar
+## Get started
 
 ```bash
 npm install
 npm run dev
 ```
 
-| Comando             | O que faz                                    |
-| ------------------- | -------------------------------------------- |
-| `npm run dev`       | App em desenvolvimento com HMR               |
-| `npm run start`     | Pré-visualiza o último build                 |
-| `npm run build`     | Typecheck + build para `out/`                |
-| `npm run dist`      | Build + instalador para o sistema atual      |
-| `npm run dist:win`  | Instalador Windows (NSIS) em `dist/`         |
-| `npm run typecheck` | Valida tipos do main/preload e do renderer   |
+| Command             | What it does                                |
+| ------------------- | ------------------------------------------- |
+| `npm run dev`       | Dev app with HMR                            |
+| `npm run start`     | Preview the latest build                    |
+| `npm run build`     | Typecheck + build into `out/`               |
+| `npm run dist`      | Build + installer for the current system    |
+| `npm run dist:win`  | Windows installer (NSIS) in `dist/`         |
+| `npm run typecheck` | Typecheck the main/preload and the renderer |
 
-Requisitos: Node.js 20+ e npm.
+Requirements: Node.js 20+ and npm.
 
-React, lucide-react e restantes dependências do renderer estão em `devDependencies`
-porque o Vite as inclui no bundle; assim o `app.asar` não leva `node_modules`.
-`electron-updater` e `extract-zip` ficam em `dependencies` porque correm no main.
+React, lucide-react and the rest of the renderer deps live in `devDependencies`
+because Vite bundles them; that keeps `node_modules` out of `app.asar`.
+`electron-updater` and `extract-zip` stay in `dependencies` because they run in the
+main process.
 
-## Como funciona
+## How it works
 
-1. O zhub arranca com um splash e, se `checkUpdatesOnStartup` estiver ativo, procura
-   atualizações da **app** e da **lista** antes de abrir a loja.
-2. Se houver novidades, pergunta o que atualizar. A app usa `electron-updater`; a lista
-   é um JSON remoto aplicado de forma atómica.
-3. Na loja, itens com uma tag desativada ficam **escondidos** (não são apenas filtrados
-   visualmente).
-4. Cada item pode ser um download simples, um `.zip` extraído automaticamente ou um
-   script de instalação. Scripts estão desativados por omissão e exigem opt-in +
-   confirmação em cada instalação.
+1. zhub starts with a splash and, if `checkUpdatesOnStartup` is on, checks for updates
+   to the **app** and the **list** before opening the store.
+2. If there's something new, it asks what to update. The app uses `electron-updater`;
+   the list is a remote JSON applied atomically.
+3. In the store, items with a disabled tag are **hidden** (not just visually filtered).
+4. Each item can be a plain download, a `.zip` extracted automatically, or an install
+   script. Scripts are off by default and need opt-in + confirmation on every install.
+5. Closing the window keeps ZHUB in the system tray (menu: **Open ZHUB** / **Quit**).
+   In the background it checks the app and the list every 2 minutes and uses native
+   notifications for downloads and news.
 
-## Catálogo
+## Catalog
 
-O catálogo local vive em `resources/catalog.json` e é validado no processo principal
-antes de chegar ao renderer. A versão remota é lida de
+The local catalog lives in `resources/catalog.json` and is validated in the main
+process before it reaches the renderer. The remote version is read from
 `https://raw.githubusercontent.com/Mrzmiless/zhub/main/resources/catalog.json`.
 
 ```jsonc
 {
   "schemaVersion": 2,
-  "version": "2026.12.06.1",       // versão da lista (independente da app)
+  "version": "2026.12.06.1",       // list version (independent of the app)
   "updatedAt": "2026-12-06T16:00:00Z",
-  "notes": "Novidades desta lista.",
-  "minAppVersion": "0.2.0",        // opcional: bloqueia listas demasiado novas
+  "notes": "What's new in this list.",
+  "minAppVersion": "0.2.0",        // optional: blocks lists that are too new
   "items": [
     {
-      "id": "meu-jogo",            // minúsculas, números, . _ -
-      "name": "Meu Jogo",
-      "description": "Descrição curta para o cartão.",
+      "id": "my-game",             // lowercase, numbers, . _ -
+      "name": "My Game",
+      "description": "Short description for the card.",
       "version": "1.2.0",
       "kind": "game",              // app | game | tool | pack
-      "author": "eu",
-      "tags": ["jogos", "beta"],   // o utilizador esconde tags nas Definições
+      "author": "me",
+      "tags": ["games", "beta"],   // the user can hide tags in Settings
       "sizeBytes": 524288000,
       "artifact": {
-        "url": "https://exemplo.com/meu-jogo-1.2.0.zip",
-        "fileName": "meu-jogo-1.2.0.zip",
-        "sha256": "…64 caracteres hex…"
+        "url": "https://example.com/my-game-1.2.0.zip",
+        "fileName": "my-game-1.2.0.zip",
+        "sha256": "…64 hex characters…"
       },
       "install": { "type": "archive" },
-      "launch": { "executable": "MeuJogo.exe", "args": [] }
+      "launch": { "executable": "MyGame.exe", "args": [] }
     }
   ]
 }
 ```
 
-### Tipos de instalação
+### Install types
 
-| `install.type` | Comportamento |
-| -------------- | ------------- |
-| `download` | Descarrega o ficheiro para `library/<id>/`. Checksum obrigatório para `app`, `game` e `tool`. |
-| `archive` | Descarrega um `.zip` com SHA-256 obrigatório e extrai para `library/<id>/`. Protegido contra path traversal e symlinks. |
-| `script` | Descarrega um `.ps1`, `.cmd` ou `.bat` com SHA-256 obrigatório e executa. Requer `allowScripts` nas Definições e confirmação na UI. Timeout de 10 min e log em `install.log`. |
+| `install.type` | Behavior |
+| -------------- | -------- |
+| `download` | Downloads the file to `library/<id>/`. Checksum required for `app`, `game` and `tool`. |
+| `archive` | Downloads a `.zip` with a required SHA-256 and extracts it to `library/<id>/`. Protected against path traversal and symlinks. |
+| `script` | Downloads a `.ps1`, `.cmd` or `.bat` with a required SHA-256 and runs it. Needs `allowScripts` in Settings and confirmation in the UI. 10-minute timeout and a log in `install.log`. |
 
-- `launch.executable` é relativo à pasta do item e só pode abrir `.exe` (ou abrir a pasta
-  quando não existe).
-- `launch.args` e `install.args` são arrays de strings, nunca uma linha de shell.
-- O zhub não executa instaladores `.exe`/`.msi` descarregados.
+- `launch.executable` is relative to the item folder and only opens `.exe` files (or
+  opens the folder when there isn't one).
+- `launch.args` and `install.args` are string arrays, never a shell line.
+- zhub does not run downloaded `.exe`/`.msi` installers.
 
-Para publicar uma nova lista, edita `resources/catalog.json`, sobe a `version` e faz push
-para `main`. A app usa a lista do utilizador se a versão for igual ou superior à
-empacotada, com fallback automático para a lista incluída.
+To publish a new list, edit `resources/catalog.json`, bump the `version`, and push to
+`main`. The app uses the user list when its version is equal to or higher than the
+bundled one, with an automatic fallback to the bundled list.
 
-## Atualizações
+## Updates
 
-- **App** — `electron-updater` com GitHub Releases do repositório
-  `Mrzmiless/zhub`. O `electron-builder.yml` configura o `publish` e o workflow gera
-  `latest.yml` para o updater.
-- **Lista** — JSON remoto com `version`; o splash pergunta antes de aplicar, exceto se
-  `autoApplyCatalogUpdates` estiver ligado. Listas com `minAppVersion` superior à app
-  instalada ficam bloqueadas.
-- Podes verificar manualmente em **Definições → Atualizações**.
+- **App** — `electron-updater` with GitHub Releases from the
+  `Mrzmiless/zhub` repo. `electron-builder.yml` configures `publish` and the workflow
+  generates `latest.yml` for the updater.
+- **List** — remote JSON with a `version`; the splash asks before applying, unless
+  `autoApplyCatalogUpdates` is on. Lists with a `minAppVersion` higher than the
+  installed app are blocked.
+- You can check manually in **Settings → Updates**.
 
-### Criar uma release
+### Create a release
 
 ```bash
-npm version patch        # ou minor / major: atualiza package.json
+npm version patch        # or minor / major: updates package.json
 git push && git push --tags
 ```
 
-O workflow em `.github/workflows/release.yml` corre em tags `v*`, compila no Windows e
-publica o instalador + `latest.yml` com `GITHUB_TOKEN`.
+The workflow in `.github/workflows/release.yml` runs on `v*` tags, builds on Windows,
+and publishes the installer + `latest.yml` with `GITHUB_TOKEN`.
 
-O `0.1.0` não tinha updater: a primeira instalação de `0.2.0` é manual. A partir daí, as
-versões seguintes chegam pelo splash. Ainda não há assinatura de código, por isso o
-SmartScreen pode avisar.
+`0.1.0` had no updater: the first `0.2.0` install is manual. From there on, later
+versions arrive through the splash. There's no code signing yet, so SmartScreen may
+warn.
 
-## Preferências
+## Preferences
 
-Guardadas em `%APPDATA%\zhub\preferences.json`:
+Stored in `%APPDATA%\zhub\preferences.json`:
 
-- `disabledTags` — tags escondidas da loja
-- `checkUpdatesOnStartup` — procurar atualizações no arranque (ligado por omissão)
-- `autoApplyCatalogUpdates` — aplicar listas novas sem perguntar (desligado por omissão)
-- `allowScripts` — permitir scripts de instalação (desligado por omissão)
+- `disabledTags` — tags hidden from the store
+- `checkUpdatesOnStartup` — check for updates on startup (on by default)
+- `autoApplyCatalogUpdates` — apply new lists without asking (off by default)
+- `allowScripts` — allow install scripts (off by default)
 
-## Segurança
+## Security
 
 - `sandbox: true`, `contextIsolation: true`, `nodeIntegration: false`
-- preload mínimo: só expõe métodos IPC tipados
-- validação de IDs, URLs, nomes de ficheiro, tags, argumentos e caminhos no main
-- downloads apenas HTTPS (HTTP só para localhost em desenvolvimento)
-- SHA-256 obrigatório para archives, scripts e itens `app`/`game`/`tool`
-- escrita confinada à biblioteca da app; nunca se escreve fora dela
-- extração de `.zip` protegida contra path traversal e links simbólicos
-- scripts só correm com opt-in explícito, confirmação na UI, timeout e log
-- `openPath` só em executáveis dentro da pasta instalada do item
-- janelas novas negadas; links `https://` abrem no browser do sistema
-- permissões (câmara, microfone, etc.) negadas por omissão
-- CSP injetada apenas no build de produção
+- minimal preload: only exposes typed IPC methods
+- validation of IDs, URLs, file names, tags, args and paths in the main process
+- HTTPS-only downloads (HTTP only for localhost in development)
+- SHA-256 required for archives, scripts and `app`/`game`/`tool` items
+- writes confined to the app library; never outside it
+- `.zip` extraction protected against path traversal and symlinks
+- scripts only run with explicit opt-in, UI confirmation, a timeout and a log
+- `openPath` only on executables inside the item's install folder
+- new windows denied; `https://` links open in the system browser
+- permissions (camera, microphone, etc.) denied by default
+- CSP injected only in the production build
 
-Antes de distribuir a amigos, considera ainda:
+Before handing it to friends, also consider:
 
-1. **Assinatura de código** do executável Windows (EV/OV certificate). Sem isso o
-   SmartScreen vai avisar. Configura `CSC_LINK`/`CSC_KEY_PASSWORD`.
-2. **Assinatura do catálogo remoto** (ex.: Ed25519) para que ninguém altere URLs e
+1. **Code signing** the Windows executable (EV/OV certificate). Without it SmartScreen
+   will warn. Configure `CSC_LINK`/`CSC_KEY_PASSWORD`.
+2. **Signing the remote catalog** (e.g. Ed25519) so nobody can change URLs and
    checksums.
-3. **Logs e crash reporting** e limites de tamanho/rate nos downloads.
+3. **Logs and crash reporting** plus size/rate limits on downloads.
 
-## Dados locais
+## Local data
 
-- Preferências: `%APPDATA%\zhub\preferences.json`
-- Catálogo atualizado: `%APPDATA%\zhub\catalog.json` (backup em `catalog.backup.json`)
-- Instalados: `%APPDATA%\zhub\installed.json`
-- Biblioteca: `%APPDATA%\zhub\library\<id>\`
+- Preferences: `%APPDATA%\zhub\preferences.json`
+- Updated catalog: `%APPDATA%\zhub\catalog.json` (backup in `catalog.backup.json`)
+- Installed: `%APPDATA%\zhub\installed.json`
+- Library: `%APPDATA%\zhub\library\<id>\`
 
-Em macOS/Linux os caminhos seguem o `app.getPath('userData')` do Electron.
+On macOS/Linux paths follow Electron's `app.getPath('userData')`.
 
-## Estrutura
+## Structure
 
 ```
 src/
-  main/                  processo principal (Node + Electron)
-    services/            catálogo, preferências, downloads, atualizações, instalação
-    ipc/                 handlers IPC validados
-  preload/               ponte segura (contextBridge) para o renderer
-  renderer/              React + CSS + ícones SVG
-  shared/                tipos e comparação de versões partilhados
+  main/                  main process (Node + Electron)
+    services/            catalog, preferences, downloads, updates, install
+    ipc/                 validated IPC handlers
+  preload/               safe bridge (contextBridge) for the renderer
+  renderer/              React + CSS + SVG icons
+  shared/                shared types and version comparison
 resources/
-  catalog.json           lista empacotada (fallback)
-  app-config.json        owner/repo e URL do catálogo remoto
-  icon.png               ícone da janela e dos instaladores
-.github/workflows/       release automática em tags v*
-electron-builder.yml     configuração dos instaladores e publish
+  catalog.json           bundled list (fallback)
+  app-config.json        owner/repo and remote catalog URL
+  icon.png               window and installer icon
+.github/workflows/       automatic release on v* tags
+electron-builder.yml     installer and publish config
 ```
 
-## Próximos passos sugeridos
+## Suggested next steps
 
-- [ ] Assinatura de código e assinatura do catálogo
-- [ ] Histórico de versões e canal beta
-- [ ] Testes automáticos (Vitest para serviços, Playwright para E2E)
-- [ ] Suporte a desinstalação assistida de scripts
+- [ ] Code signing and catalog signing
+- [ ] Version history and a beta channel
+- [ ] Automated tests (Vitest for services, Playwright for E2E)
+- [ ] Assisted script uninstall support

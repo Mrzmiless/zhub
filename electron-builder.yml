@@ -24,8 +24,8 @@ win:
   icon: resources/icon.png
 nsis:
   artifactName: ${name}-${version}-setup.${ext}
-  shortcutName: ${productName}
-  uninstallDisplayName: ${productName}
+  shortcutName: ZHUB
+  uninstallDisplayName: ZHUB
   createDesktopShortcut: always
 mac:
   target: dmg

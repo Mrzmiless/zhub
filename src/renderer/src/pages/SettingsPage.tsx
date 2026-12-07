@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { CheckCircle2, Download, FolderOpen, RefreshCw, RotateCw } from 'lucide-react'
 import type {
   AppInfo,
@@ -24,10 +24,12 @@ interface SettingsPageProps {
   applyingCatalog: boolean
   onSavePreferences: (preferences: Preferences) => Promise<void>
   onCheckUpdates: () => void
+  onForceCheck: () => void
   onDownloadAppUpdate: () => void
   onInstallAppUpdate: () => void
   onApplyCatalogUpdate: () => void
   onOpenLibrary: () => void
+  onOpenAdmin: () => void
 }
 
 export function SettingsPage({
@@ -43,13 +45,35 @@ export function SettingsPage({
   applyingCatalog,
   onSavePreferences,
   onCheckUpdates,
+  onForceCheck,
   onDownloadAppUpdate,
   onInstallAppUpdate,
   onApplyCatalogUpdate,
-  onOpenLibrary
+  onOpenLibrary,
+  onOpenAdmin
 }: SettingsPageProps) {
   const [saving, setSaving] = useState(false)
   const [confirmScripts, setConfirmScripts] = useState(false)
+  const versionClicks = useRef(0)
+  const versionTimer = useRef<number | null>(null)
+
+  function handleVersionClick(): void {
+    versionClicks.current += 1
+
+    if (versionTimer.current !== null) {
+      window.clearTimeout(versionTimer.current)
+    }
+
+    if (versionClicks.current >= 5) {
+      versionClicks.current = 0
+      onOpenAdmin()
+      return
+    }
+
+    versionTimer.current = window.setTimeout(() => {
+      versionClicks.current = 0
+    }, 1500)
+  }
 
   const allTags = useMemo(() => {
     const tags = new Set<string>(preferences.disabledTags)
@@ -96,27 +120,27 @@ export function SettingsPage({
     <div className="page">
       <header className="page-header">
         <div>
-          <p className="eyebrow">Definições</p>
-          <h1>Preferências do zhub</h1>
-          <p className="muted">Tudo é guardado localmente neste computador.</p>
+          <p className="eyebrow">Settings</p>
+          <h1>Your ZHUB setup</h1>
+          <p className="muted">Everything stays saved on this PC.</p>
         </div>
       </header>
 
       <div className="settings-grid">
         <section className="panel">
           <div className="panel-head">
-            <h2>Tags da loja</h2>
+            <h2>Store tags</h2>
             <span className="badge">
-              {hiddenCount} {hiddenCount === 1 ? 'escondido' : 'escondidos'}
+              {hiddenCount} hidden
             </span>
           </div>
           <p className="muted small">
-            Desativa uma tag para esconder da loja todos os itens que a usam. Podes voltar a
-            ativá-la a qualquer momento.
+            Turn a tag off to hide every item that uses it. You can flip it back on
+            anytime.
           </p>
 
           {allTags.length === 0 ? (
-            <p className="muted small">A lista ainda não tem tags.</p>
+            <p className="muted small">The list has no tags yet.</p>
           ) : (
             <div className="tag-grid">
               {allTags.map((tag) => {
@@ -146,7 +170,7 @@ export function SettingsPage({
 
         <section className="panel">
           <div className="panel-head">
-            <h2>Atualizações</h2>
+            <h2>Updates</h2>
             <button
               type="button"
               className="button button-small"
@@ -154,17 +178,17 @@ export function SettingsPage({
               onClick={onCheckUpdates}
             >
               <RefreshCw size={12} strokeWidth={1.5} aria-hidden="true" />
-              {checkingUpdates ? 'A procurar…' : 'Procurar'}
+              {checkingUpdates ? 'Checking…' : 'Check'}
             </button>
           </div>
 
           <div className="setting-row">
             <div>
-              <strong>Procurar ao arrancar</strong>
-              <p className="muted small">Verifica a app e a lista quando o zhub abre.</p>
+              <strong>Check on startup</strong>
+              <p className="muted small">Checks the app and the list when ZHUB opens.</p>
             </div>
             <Toggle
-              label="Procurar atualizações ao arrancar"
+              label="Check for updates on startup"
               checked={preferences.checkUpdatesOnStartup}
               disabled={saving}
               onChange={(checked) =>
@@ -175,14 +199,13 @@ export function SettingsPage({
 
           <div className="setting-row">
             <div>
-              <strong>Aplicar lista automaticamente</strong>
+              <strong>Auto-apply the list</strong>
               <p className="muted small">
-                Instala novas versões da lista sem perguntar. A app continua a pedir
-                confirmação.
+                Applies new list versions without asking. App updates still ask first.
               </p>
             </div>
             <Toggle
-              label="Aplicar atualizações da lista automaticamente"
+              label="Auto-apply list updates"
               checked={preferences.autoApplyCatalogUpdates}
               disabled={saving}
               onChange={(checked) =>
@@ -205,7 +228,7 @@ export function SettingsPage({
             {appStatus?.available ? (
               <>
                 <p className="small">
-                  Versão <strong>{appStatus.version}</strong> disponível.
+                  Version <strong>{appStatus.version}</strong> is out.
                 </p>
                 {appStatus.releaseNotes ? (
                   <p className="muted small update-notes">{appStatus.releaseNotes}</p>
@@ -221,10 +244,10 @@ export function SettingsPage({
                     </div>
                     <span className="progress-label">
                       {appUpdateReady
-                        ? 'Download concluído'
+                        ? 'Download complete'
                         : appUpdateProgress && appUpdateProgress.total > 0
-                          ? `${appPercent}% · ${formatBytes(appUpdateProgress.transferred)} de ${formatBytes(appUpdateProgress.total)}`
-                          : 'A descarregar…'}
+                          ? `${appPercent}% · ${formatBytes(appUpdateProgress.transferred)} of ${formatBytes(appUpdateProgress.total)}`
+                          : 'Downloading…'}
                     </span>
                   </div>
                 ) : null}
@@ -237,7 +260,7 @@ export function SettingsPage({
                       onClick={onInstallAppUpdate}
                     >
                       <RotateCw size={12} strokeWidth={1.5} aria-hidden="true" />
-                      Reiniciar e instalar
+                      Restart and install
                     </button>
                   ) : (
                     <button
@@ -247,7 +270,7 @@ export function SettingsPage({
                       onClick={onDownloadAppUpdate}
                     >
                       <Download size={12} strokeWidth={1.5} aria-hidden="true" />
-                      {appUpdateDownloading ? 'A descarregar…' : 'Descarregar'}
+                      {appUpdateDownloading ? 'Downloading…' : 'Download'}
                     </button>
                   )}
                 </div>
@@ -255,12 +278,12 @@ export function SettingsPage({
             ) : (
               <p className="muted small">
                 {checkingUpdates
-                  ? 'A verificar…'
+                  ? 'Checking…'
                   : appStatus?.error
                     ? appStatus.error
                     : updates
-                      ? 'A app está atualizada.'
-                      : 'Ainda não verificaste nesta sessão.'}
+                      ? 'The app is up to date.'
+                      : "Haven't checked this session yet."}
               </p>
             )}
           </div>
@@ -269,19 +292,19 @@ export function SettingsPage({
             <div className="update-status-head">
               <span className="badge">
                 <RefreshCw size={11} strokeWidth={1.5} aria-hidden="true" />
-                Lista
+                List
               </span>
               <span className="muted small">
-                {catalog.version} · {catalog.source === 'user' ? 'utilizador' : 'incluída'}
+                {catalog.version} · {catalog.source === 'user' ? 'user' : 'bundled'}
               </span>
             </div>
 
             {catalogStatus?.available ? (
               <>
                 <p className="small">
-                  Versão <strong>{catalogStatus.version}</strong>
+                  Version <strong>{catalogStatus.version}</strong>
                   {typeof catalogStatus.itemCount === 'number'
-                    ? ` · ${catalogStatus.itemCount} itens`
+                    ? ` · ${catalogStatus.itemCount} items`
                     : ''}
                 </p>
                 {catalogStatus.notes ? (
@@ -290,7 +313,7 @@ export function SettingsPage({
 
                 {catalogStatus.blocked ? (
                   <p className="update-warn">
-                    Precisa do zhub {catalogStatus.minAppVersion} ou superior.
+                    Needs ZHUB {catalogStatus.minAppVersion} or newer.
                   </p>
                 ) : (
                   <div className="panel-actions">
@@ -301,7 +324,7 @@ export function SettingsPage({
                       onClick={onApplyCatalogUpdate}
                     >
                       <Download size={12} strokeWidth={1.5} aria-hidden="true" />
-                      {applyingCatalog ? 'A atualizar…' : 'Atualizar lista'}
+                      {applyingCatalog ? 'Updating…' : 'Update list'}
                     </button>
                   </div>
                 )}
@@ -309,43 +332,58 @@ export function SettingsPage({
             ) : (
               <p className="muted small">
                 {checkingUpdates
-                  ? 'A verificar…'
+                  ? 'Checking…'
                   : catalogStatus?.error
                     ? catalogStatus.error
                     : updates
-                      ? 'A lista está atualizada.'
-                      : 'Ainda não verificaste nesta sessão.'}
+                      ? 'The list is up to date.'
+                      : "Haven't checked this session yet."}
               </p>
             )}
 
             {catalog.updatedAt ? (
-              <p className="muted small">Publicada a {formatDate(catalog.updatedAt)}.</p>
+              <p className="muted small">Published {formatDate(catalog.updatedAt)}.</p>
             ) : null}
+          </div>
+
+          <div className="admin-force-row">
+            <button
+              type="button"
+              className="button button-primary"
+              disabled={checkingUpdates}
+              onClick={onForceCheck}
+            >
+              <RefreshCw size={14} strokeWidth={1.5} aria-hidden="true" />
+              {checkingUpdates ? 'Checking…' : 'Force an update check'}
+            </button>
+            <p className="muted small">
+              Checks the app and the list right now, skipping the 2-minute wait.
+            </p>
           </div>
         </section>
 
         <section className="panel">
           <div className="panel-head">
-            <h2>Scripts de instalação</h2>
+            <h2>Install scripts</h2>
             <span className={`badge${preferences.allowScripts ? ' badge-success' : ''}`}>
-              {preferences.allowScripts ? 'Ativos' : 'Desativados'}
+              {preferences.allowScripts ? 'On' : 'Off'}
             </span>
           </div>
           <p className="muted small">
-            Alguns itens podem instalar através de um script <code>.ps1</code>,{' '}
-            <code>.cmd</code> ou <code>.bat</code>. Por omissão ficam bloqueados: só correm
-            se ativares esta opção e confirmares cada instalação.
+            Some items install through a <code>.ps1</code>, <code>.cmd</code> or{' '}
+            <code>.bat</code> script. They&apos;re blocked by default: they only run if
+            you turn this on and confirm every install.
           </p>
 
           <div className="setting-row">
             <div>
-              <strong>Permitir scripts</strong>
+              <strong>Allow scripts</strong>
               <p className="muted small">
-                Corre com timeout de 10 minutos e registo em <code>install.log</code>.
+                Runs with a 10-minute timeout and logs to <code>install.log</code>.
               </p>
             </div>
             <Toggle
-              label="Permitir scripts de instalação"
+              label="Allow install scripts"
               checked={preferences.allowScripts}
               disabled={saving}
               onChange={(checked) => {
@@ -359,52 +397,62 @@ export function SettingsPage({
           </div>
 
           <ul className="checklist">
-            <li>Downloads apenas por HTTPS (ou localhost em desenvolvimento).</li>
-            <li>Archives <code>.zip</code> e scripts exigem SHA-256 válido.</li>
-            <li>Os ficheiros são escritos na biblioteca da app, nunca fora dela.</li>
-            <li>O renderer está isolado, sem Node.js, com IPC tipado.</li>
+            <li>Downloads only over HTTPS (or localhost while developing).</li>
+            <li>
+              <code>.zip</code> archives and scripts need a valid SHA-256.
+            </li>
+            <li>Files only ever get written inside the app library.</li>
+            <li>The renderer is sandboxed, no Node.js, with typed IPC.</li>
           </ul>
         </section>
 
         <section className="panel">
           <div className="panel-head">
-            <h2>Biblioteca</h2>
+            <h2>Library</h2>
           </div>
           <p className="muted small">
-            Os itens instalados ficam na pasta de dados da app, separados por item. Podes
-            abri-la diretamente no explorador.
+            Installed items live in the app&apos;s data folder, one folder per item. Open
+            it straight from here.
           </p>
           <div className="panel-actions">
             <button type="button" className="button" onClick={onOpenLibrary}>
               <FolderOpen size={14} strokeWidth={1.5} aria-hidden="true" />
-              Abrir pasta da biblioteca
+              Open library folder
             </button>
           </div>
         </section>
 
         <section className="panel">
           <div className="panel-head">
-            <h2>Sobre</h2>
+            <h2>About</h2>
           </div>
           <dl className="info-list">
             <div>
-              <dt>Versão da app</dt>
-              <dd>{info?.appVersion ?? '—'}</dd>
+              <dt>App version</dt>
+              <dd>
+                <button
+                  type="button"
+                  className="link-button"
+                  onClick={handleVersionClick}
+                >
+                  {info?.appVersion ?? '—'}
+                </button>
+              </dd>
             </div>
             <div>
-              <dt>Versão da lista</dt>
+              <dt>List version</dt>
               <dd>{catalog.version}</dd>
             </div>
             <div>
-              <dt>Origem da lista</dt>
-              <dd>{catalog.source === 'user' ? 'Atualizada pelo utilizador' : 'Incluída na app'}</dd>
+              <dt>List source</dt>
+              <dd>{catalog.source === 'user' ? 'Updated by you' : 'Bundled with the app'}</dd>
             </div>
             <div>
               <dt>Electron</dt>
               <dd>{info?.electronVersion ?? '—'}</dd>
             </div>
             <div>
-              <dt>Plataforma</dt>
+              <dt>Platform</dt>
               <dd>{info?.platform ?? '—'}</dd>
             </div>
           </dl>
@@ -413,8 +461,8 @@ export function SettingsPage({
 
       {confirmScripts ? (
         <ConfirmDialog
-          title="Ativar scripts de instalação?"
-          confirmLabel="Ativar scripts"
+          title="Turn on install scripts?"
+          confirmLabel="Turn on scripts"
           tone="danger"
           onCancel={() => setConfirmScripts(false)}
           onConfirm={() => {
@@ -423,12 +471,11 @@ export function SettingsPage({
           }}
         >
           <p>
-            A partir de agora, itens que usem scripts podem executar comandos no teu
-            computador.
+            From now on, items that use scripts can run commands on your PC.
           </p>
           <p className="muted small">
-            O zhub continua a pedir confirmação antes de cada instalação por script. Ativa
-            apenas se confias na origem da lista.
+            ZHUB still asks before every script install. Only turn this on if you trust
+            where the list comes from.
           </p>
         </ConfirmDialog>
       ) : null}

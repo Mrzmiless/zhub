@@ -1,7 +1,13 @@
 import type { LucideIcon } from 'lucide-react'
-import { ArrowDownToLine, Library, Settings2, Store } from 'lucide-react'
+import {
+  ArrowDownToLine,
+  Library,
+  Settings2,
+  ShieldCheck,
+  Store
+} from 'lucide-react'
 
-export type TabId = 'catalog' | 'downloads' | 'installed' | 'settings'
+export type TabId = 'catalog' | 'downloads' | 'installed' | 'settings' | 'admin'
 
 interface NavItem {
   id: TabId
@@ -10,11 +16,17 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { id: 'catalog', label: 'Loja', icon: Store },
+  { id: 'catalog', label: 'Store', icon: Store },
   { id: 'downloads', label: 'Downloads', icon: ArrowDownToLine },
-  { id: 'installed', label: 'Instalados', icon: Library },
-  { id: 'settings', label: 'Definições', icon: Settings2 }
+  { id: 'installed', label: 'Installed', icon: Library },
+  { id: 'settings', label: 'Settings', icon: Settings2 }
 ]
+
+const ADMIN_NAV_ITEM: NavItem = { id: 'admin', label: 'Admin', icon: ShieldCheck }
+
+export const TAB_LABELS = Object.fromEntries(
+  [...NAV_ITEMS, ADMIN_NAV_ITEM].map((item) => [item.id, item.label])
+) as Record<TabId, string>
 
 interface SidebarProps {
   tab: TabId
@@ -22,6 +34,7 @@ interface SidebarProps {
   activeDownloads: number
   installedCount: number
   appVersion: string
+  showAdmin: boolean
 }
 
 export function Sidebar({
@@ -29,20 +42,23 @@ export function Sidebar({
   onTab,
   activeDownloads,
   installedCount,
-  appVersion
+  appVersion,
+  showAdmin
 }: SidebarProps) {
+  const items = showAdmin ? [...NAV_ITEMS, ADMIN_NAV_ITEM] : NAV_ITEMS
+
   return (
     <aside className="sidebar">
       <div className="brand">
-        <span className="brand-mark">z</span>
+        <span className="brand-mark">Z</span>
         <div className="brand-text">
-          <strong>zhub</strong>
-          <span>o teu hub</span>
+          <strong>ZHUB</strong>
+          <span>your hub</span>
         </div>
       </div>
 
       <nav className="nav">
-        {NAV_ITEMS.map((item) => {
+        {items.map((item) => {
           const NavIcon = item.icon
           const badge =
             item.id === 'downloads'
@@ -73,15 +89,15 @@ export function Sidebar({
           type="button"
           className="sidebar-chip"
           onClick={() => onTab('settings')}
-          title="Preferências e atualizações"
+          title="Preferences and updates"
         >
-          <span className="sidebar-chip-mark">z</span>
+          <span className="sidebar-chip-mark">Z</span>
           <span className="sidebar-chip-text">
-            <strong>zhub</strong>
-            <span>{appVersion ? `v${appVersion}` : 'hub local'}</span>
+            <strong>ZHUB</strong>
+            <span>{appVersion ? `v${appVersion}` : 'local hub'}</span>
           </span>
         </button>
-        <p className="sidebar-note">Hub local · sem conta</p>
+        <p className="sidebar-note">Local hub · no account</p>
       </div>
     </aside>
   )

@@ -9,10 +9,13 @@ import type {
   UpdateCheckResult,
   UpdateProgress
 } from '@shared/types'
+import { AdminUnlockDialog } from './components/AdminUnlockDialog'
 import { ConfirmDialog } from './components/ConfirmDialog'
-import { Sidebar, type TabId } from './components/Sidebar'
+import { Sidebar, TAB_LABELS, type TabId } from './components/Sidebar'
+import { TitleBar } from './components/TitleBar'
 import { Toast, type ToastMessage } from './components/Toast'
 import { UpdatePrompt } from './components/UpdatePrompt'
+import { AdminPage } from './pages/AdminPage'
 import { CatalogPage } from './pages/CatalogPage'
 import { DownloadsPage } from './pages/DownloadsPage'
 import { InstalledPage } from './pages/InstalledPage'
@@ -34,7 +37,7 @@ export default function App() {
   const [info, setInfo] = useState<AppInfo | null>(null)
   const [toast, setToast] = useState<ToastMessage | null>(null)
   const [booting, setBooting] = useState(true)
-  const [bootMessage, setBootMessage] = useState('A carregar o zhub…')
+  const [bootMessage, setBootMessage] = useState('Loading ZHUB…')
   const [fatal, setFatal] = useState<string | null>(null)
   const [dialog, setDialog] = useState<DialogState>(null)
 
@@ -47,6 +50,12 @@ export default function App() {
   const [appUpdateReady, setAppUpdateReady] = useState(false)
   const [applyingCatalog, setApplyingCatalog] = useState(false)
 
+  const [adminUnlocked, setAdminUnlocked] = useState(false)
+  const [adminPromptOpen, setAdminPromptOpen] = useState(false)
+  const [adminConfigured, setAdminConfigured] = useState(false)
+  const [adminBusy, setAdminBusy] = useState(false)
+  const [adminError, setAdminError] = useState<string | null>(null)
+
   const notify = useCallback(
     (text: string, tone: ToastMessage['tone'] = 'info'): void => {
       setToast({ id: Date.now(), text, tone })
@@ -56,11 +65,56 @@ export default function App() {
 
   const closeToast = useCallback(() => setToast(null), [])
 
+  const openAdmin = useCallback((): void => {
+    if (adminUnlocked) {
+      setTab('admin')
+      return
+    }
+
+    setAdminPromptOpen(true)
+    setAdminError(null)
+    void window.zhub
+      .adminIsConfigured()
+      .then(setAdminConfigured)
+      .catch(() => setAdminConfigured(false))
+  }, [adminUnlocked])
+
+  const unlockAdmin = useCallback(
+    async (password: string): Promise<void> => {
+      setAdminBusy(true)
+      setAdminError(null)
+
+      try {
+        const valid = await window.zhub.adminUnlock(password)
+        if (!valid) {
+          setAdminError('Wrong password.')
+          return
+        }
+
+        setAdminUnlocked(true)
+        setAdminPromptOpen(false)
+        setTab('admin')
+        notify('Admin unlocked.')
+      } catch (error) {
+        setAdminError(errorMessage(error))
+      } finally {
+        setAdminBusy(false)
+      }
+    },
+    [notify]
+  )
+
+  const lockAdmin = useCallback((): void => {
+    setAdminUnlocked(false)
+    setTab('settings')
+    notify('Admin locked.')
+  }, [notify])
+
   const refreshInstalled = useCallback(async (): Promise<void> => {
     try {
       setInstalled(await window.zhub.listInstalled())
     } catch {
-      // Mantém o último estado conhecido se a leitura falhar.
+      // Keep the last known state if reading fails.
     }
   }, [])
 
@@ -76,7 +130,7 @@ export default function App() {
           ? { ...current, catalog: { available: false, version: next.version } }
           : current
       )
-      notify(`Lista atualizada para ${next.version}.`)
+      notify(`List updated to ${next.version}.`)
 
       if (updates && !updates.app.available) {
         setShowUpdatePrompt(false)
@@ -98,12 +152,11 @@ export default function App() {
         const result = await window.zhub.checkUpdates()
         setUpdates(result)
 
-        if (
-          prompt &&
-          (result.app.available ||
-            (result.catalog.available && !result.catalog.blocked))
-        ) {
-          setShowUpdatePrompt(true)
+        if (prompt) {
+          setShowUpdatePrompt(
+            result.app.available ||
+              (result.catalog.available && !result.catalog.blocked)
+          )
         }
 
         if (
@@ -114,10 +167,15 @@ export default function App() {
           await applyCatalogUpdate()
         }
 
-        if (!result.app.available && !result.catalog.available) {
+        if (
+          !result.app.available &&
+          !(result.catalog.available && !result.catalog.blocked)
+        ) {
           const errors = [result.app.error, result.catalog.error].filter(Boolean)
-          if (errors.length > 0 && !prompt) {
+          if (errors.length > 0) {
             setUpdateError(errors.join(' '))
+          } else if (prompt) {
+            notify('ZHUB is up to date. Nothing new.')
           }
         }
       } catch (error) {
@@ -126,7 +184,7 @@ export default function App() {
         setCheckingUpdates(false)
       }
     },
-    [applyCatalogUpdate, checkingUpdates, preferences?.autoApplyCatalogUpdates]
+    [applyCatalogUpdate, checkingUpdates, notify, preferences?.autoApplyCatalogUpdates]
   )
 
   useEffect(() => {
@@ -148,7 +206,7 @@ export default function App() {
         setInfo(nextInfo)
 
         if (nextPreferences.checkUpdatesOnStartup) {
-          setBootMessage('A procurar atualizações…')
+          setBootMessage('Checking for updates…')
 
           try {
             const result = await window.zhub.checkUpdates()
@@ -197,12 +255,29 @@ export default function App() {
   }, [])
 
   useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent): void {
+      if (
+        event.ctrlKey &&
+        event.shiftKey &&
+        event.altKey &&
+        event.key.toLowerCase() === 'a'
+      ) {
+        event.preventDefault()
+        openAdmin()
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [openAdmin])
+
+  useEffect(() => {
     const unsubscribe = window.zhub.onDownloadProgress((next) => {
       setProgress((current) => ({ ...current, [next.itemId]: next }))
 
       if (next.state === 'done') {
         void refreshInstalled()
-        notify(`${next.itemName} instalado.`)
+        notify(`${next.itemName} installed.`)
       }
     })
 
@@ -215,6 +290,16 @@ export default function App() {
     })
 
     return unsubscribe
+  }, [])
+
+  useEffect(() => {
+    return window.zhub.onUpdatesChecked(({ result, hasNew }) => {
+      setUpdates(result)
+
+      if (hasNew) {
+        setShowUpdatePrompt(true)
+      }
+    })
   }, [])
 
   const activeDownloads = useMemo(
@@ -247,7 +332,7 @@ export default function App() {
           return { ...current, [item.id]: { ...entry, state: 'error', error: message } }
         })
 
-        if (!/cancelada/i.test(message)) {
+        if (!/cancel/i.test(message)) {
           notify(`${item.name}: ${message}`, 'error')
         }
       }
@@ -308,7 +393,7 @@ export default function App() {
           return next
         })
         await refreshInstalled()
-        notify(`${item.name} removido.`)
+        notify(`${item.name} removed.`)
       } catch (error) {
         notify(errorMessage(error), 'error')
       }
@@ -345,7 +430,7 @@ export default function App() {
     try {
       await window.zhub.downloadAppUpdate()
       setAppUpdateReady(true)
-      notify('Atualização da app descarregada. Reinicia para instalar.')
+      notify('App update downloaded. Restart to install.')
     } catch (error) {
       notify(errorMessage(error), 'error')
     } finally {
@@ -361,32 +446,44 @@ export default function App() {
     }
   }, [notify])
 
+  const section = fatal
+    ? 'Error'
+    : showUpdatePrompt
+      ? 'Updates'
+      : booting
+        ? 'Starting'
+        : TAB_LABELS[tab]
+
   if (fatal) {
     return (
-      <div className="splash">
-        <div className="splash-logo">!</div>
-        <h1>Não foi possível abrir o zhub</h1>
-        <p className="muted">{fatal}</p>
-        <button
-          type="button"
-          className="button button-primary"
-          onClick={() => window.location.reload()}
-        >
-          Tentar de novo
-        </button>
+      <div className="app-shell">
+        <TitleBar section={section} />
+        <div className="splash">
+          <div className="splash-logo">!</div>
+          <h1>Couldn&apos;t open ZHUB</h1>
+          <p className="muted">{fatal}</p>
+          <button
+            type="button"
+            className="button button-primary"
+            onClick={() => window.location.reload()}
+          >
+            Try again
+          </button>
+        </div>
       </div>
     )
   }
 
   if (booting || showUpdatePrompt) {
     return (
-      <>
+      <div className="app-shell">
+        <TitleBar section={section} />
         <div className="splash">
           <div className="splash-brand">
-            <div className="splash-logo">z</div>
+            <div className="splash-logo">Z</div>
             <div className="splash-brand-text">
-              <strong>zhub</strong>
-              <span>o teu hub</span>
+              <strong>ZHUB</strong>
+              <span>your hub</span>
             </div>
           </div>
 
@@ -397,9 +494,11 @@ export default function App() {
               downloadingApp={appUpdateDownloading}
               appReady={appUpdateReady}
               progress={appUpdateProgress}
+              checking={checkingUpdates}
               onApplyCatalog={() => void applyCatalogUpdate()}
               onDownloadApp={() => void handleDownloadAppUpdate()}
               onInstallApp={handleInstallAppUpdate}
+              onCheckAgain={() => void runUpdateCheck(true)}
               onDismiss={() => setShowUpdatePrompt(false)}
             />
           ) : (
@@ -411,123 +510,150 @@ export default function App() {
         </div>
 
         {toast ? <Toast toast={toast} onClose={closeToast} /> : null}
-      </>
+      </div>
     )
   }
 
   if (!preferences || !catalog) {
     return (
-      <div className="splash">
-        <div className="splash-logo">z</div>
-        <p className="muted">A carregar o zhub…</p>
+      <div className="app-shell">
+        <TitleBar section={section} />
+        <div className="splash">
+          <div className="splash-logo">Z</div>
+          <p className="muted">Loading ZHUB…</p>
+        </div>
       </div>
     )
   }
 
   return (
-    <div className="app">
-      <Sidebar
-        tab={tab}
-        onTab={setTab}
-        activeDownloads={activeDownloads}
-        installedCount={installed.length}
-        appVersion={info?.appVersion ?? ''}
-      />
+    <div className="app-shell">
+      <TitleBar section={section} />
+      <div className="app">
+        <Sidebar
+          tab={tab}
+          onTab={setTab}
+          activeDownloads={activeDownloads}
+          installedCount={installed.length}
+          appVersion={info?.appVersion ?? ''}
+          showAdmin={adminUnlocked}
+        />
 
-      <main className="main">
-        {tab === 'catalog' ? (
-          <CatalogPage
-            catalog={catalog.items}
-            catalogVersion={catalog.version}
-            preferences={preferences}
-            installed={installed}
-            progress={progress}
-            onInstall={handleInstall}
-            onCancel={handleCancel}
-            onOpenSettings={() => setTab('settings')}
-          />
+        <main className="main">
+          {tab === 'catalog' ? (
+            <CatalogPage
+              catalog={catalog.items}
+              catalogVersion={catalog.version}
+              preferences={preferences}
+              installed={installed}
+              progress={progress}
+              onInstall={handleInstall}
+              onCancel={handleCancel}
+              onOpenSettings={() => setTab('settings')}
+            />
+          ) : null}
+
+          {tab === 'downloads' ? (
+            <DownloadsPage
+              progress={progress}
+              onCancel={handleCancel}
+              onGoToCatalog={() => setTab('catalog')}
+            />
+          ) : null}
+
+          {tab === 'installed' ? (
+            <InstalledPage
+              installed={installed}
+              onLaunch={handleLaunch}
+              onReveal={handleReveal}
+              onUninstall={handleUninstall}
+              onOpenLibrary={handleOpenLibrary}
+              onGoToCatalog={() => setTab('catalog')}
+            />
+          ) : null}
+
+          {tab === 'settings' ? (
+            <SettingsPage
+              preferences={preferences}
+              info={info}
+              catalog={catalog}
+              updates={updates}
+              checkingUpdates={checkingUpdates}
+              updateError={updateError}
+              appUpdateProgress={appUpdateProgress}
+              appUpdateDownloading={appUpdateDownloading}
+              appUpdateReady={appUpdateReady}
+              applyingCatalog={applyingCatalog}
+              onSavePreferences={handleSavePreferences}
+              onCheckUpdates={() => void runUpdateCheck(false)}
+              onForceCheck={() => void runUpdateCheck(true)}
+              onDownloadAppUpdate={() => void handleDownloadAppUpdate()}
+              onInstallAppUpdate={handleInstallAppUpdate}
+              onApplyCatalogUpdate={() => void applyCatalogUpdate()}
+              onOpenLibrary={handleOpenLibrary}
+              onOpenAdmin={openAdmin}
+            />
+          ) : null}
+
+          {tab === 'admin' && adminUnlocked ? (
+            <AdminPage
+              initialCatalog={catalog}
+              onClose={lockAdmin}
+              onNotify={notify}
+            />
+          ) : null}
+        </main>
+
+        {toast ? <Toast toast={toast} onClose={closeToast} /> : null}
+
+        {dialog?.kind === 'script' ? (
+          <ConfirmDialog
+            title="Run install script?"
+            confirmLabel="Run script"
+            tone="danger"
+            onCancel={() => setDialog(null)}
+            onConfirm={() => {
+              const item = dialog.item
+              setDialog(null)
+              void performInstall(item)
+            }}
+          >
+            <p>
+              <strong>{dialog.item.name}</strong> is going to run a script on your PC.
+            </p>
+            <p className="muted small">
+              Only continue if you trust where this item came from. The script runs inside
+              the library folder, has a 10-minute limit, and its output is saved to{' '}
+              <code>install.log</code>.
+            </p>
+          </ConfirmDialog>
         ) : null}
 
-        {tab === 'downloads' ? (
-          <DownloadsPage
-            progress={progress}
-            onCancel={handleCancel}
-            onGoToCatalog={() => setTab('catalog')}
-          />
+        {dialog?.kind === 'uninstall' ? (
+          <ConfirmDialog
+            title="Remove item?"
+            confirmLabel="Remove"
+            tone="danger"
+            onCancel={() => setDialog(null)}
+            onConfirm={() => void confirmUninstall(dialog.item)}
+          >
+            <p>
+              <strong>{dialog.item.name}</strong> and all its installed files will be
+              deleted.
+            </p>
+          </ConfirmDialog>
         ) : null}
 
-        {tab === 'installed' ? (
-          <InstalledPage
-            installed={installed}
-            onLaunch={handleLaunch}
-            onReveal={handleReveal}
-            onUninstall={handleUninstall}
-            onOpenLibrary={handleOpenLibrary}
-            onGoToCatalog={() => setTab('catalog')}
+        {adminPromptOpen ? (
+          <AdminUnlockDialog
+            configured={adminConfigured}
+            busy={adminBusy}
+            error={adminError}
+            onSubmit={(password) => void unlockAdmin(password)}
+            onCancel={() => setAdminPromptOpen(false)}
           />
         ) : null}
-
-        {tab === 'settings' ? (
-          <SettingsPage
-            preferences={preferences}
-            info={info}
-            catalog={catalog}
-            updates={updates}
-            checkingUpdates={checkingUpdates}
-            updateError={updateError}
-            appUpdateProgress={appUpdateProgress}
-            appUpdateDownloading={appUpdateDownloading}
-            appUpdateReady={appUpdateReady}
-            applyingCatalog={applyingCatalog}
-            onSavePreferences={handleSavePreferences}
-            onCheckUpdates={() => void runUpdateCheck(false)}
-            onDownloadAppUpdate={() => void handleDownloadAppUpdate()}
-            onInstallAppUpdate={handleInstallAppUpdate}
-            onApplyCatalogUpdate={() => void applyCatalogUpdate()}
-            onOpenLibrary={handleOpenLibrary}
-          />
-        ) : null}
-      </main>
-
-      {toast ? <Toast toast={toast} onClose={closeToast} /> : null}
-
-      {dialog?.kind === 'script' ? (
-        <ConfirmDialog
-          title="Executar script de instalação?"
-          confirmLabel="Executar script"
-          tone="danger"
-          onCancel={() => setDialog(null)}
-          onConfirm={() => {
-            const item = dialog.item
-            setDialog(null)
-            void performInstall(item)
-          }}
-        >
-          <p>
-            <strong>{dialog.item.name}</strong> vai executar um script no teu computador.
-          </p>
-          <p className="muted small">
-            Só continua se confias na origem deste item. O script corre dentro da pasta da
-            biblioteca, com um limite de 10 minutos, e o output fica registado em{' '}
-            <code>install.log</code>.
-          </p>
-        </ConfirmDialog>
-      ) : null}
-
-      {dialog?.kind === 'uninstall' ? (
-        <ConfirmDialog
-          title="Remover item?"
-          confirmLabel="Remover"
-          tone="danger"
-          onCancel={() => setDialog(null)}
-          onConfirm={() => void confirmUninstall(dialog.item)}
-        >
-          <p>
-            <strong>{dialog.item.name}</strong> e todos os ficheiros instalados serão
-            apagados.
-          </p>
-        </ConfirmDialog>
-      ) : null}
+      </div>
     </div>
   )
 }

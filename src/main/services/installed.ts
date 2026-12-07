@@ -35,10 +35,10 @@ export async function addInstalled(item: InstalledItem): Promise<void> {
 export async function uninstallItem(id: string): Promise<void> {
   const installed = await listInstalled()
   const entry = installed.find((item) => item.id === id)
-  if (!entry) throw new Error('Item não está instalado.')
+  if (!entry) throw new Error("Item isn't installed.")
 
   const dir = resolve(entry.dir)
-  if (!isInsideLibrary(dir)) throw new Error('Diretório de instalação inválido.')
+  if (!isInsideLibrary(dir)) throw new Error('Invalid install directory.')
 
   await rm(dir, { recursive: true, force: true })
   await writeJson(
@@ -55,8 +55,8 @@ export function findInstalled(
 }
 
 /**
- * Garante que um caminho fica dentro da biblioteca gerida pela app.
- * Impede que um installed.json adulterado aponte para fora da pasta.
+ * Ensures a path stays inside the library managed by the app.
+ * Stops a tampered installed.json from pointing outside the folder.
  */
 export function isInsideLibrary(candidate: string): boolean {
   const root = resolve(paths.library) + sep
@@ -65,7 +65,7 @@ export function isInsideLibrary(candidate: string): boolean {
 }
 
 /**
- * Valida o executável guardado no installed.json antes de o abrir.
+ * Validates the executable saved in installed.json before opening it.
  */
 export function isSafeExecutable(dir: string, executablePath?: string): boolean {
   if (!executablePath) return false
@@ -79,6 +79,6 @@ export function isSafeExecutable(dir: string, executablePath?: string): boolean 
 export function joinInside(dir: string, fileName: string): string {
   const target = resolve(join(dir, fileName))
   const root = resolve(dir) + sep
-  if (!target.startsWith(root)) throw new Error('Caminho de ficheiro inválido.')
+  if (!target.startsWith(root)) throw new Error('Invalid file path.')
   return target
 }

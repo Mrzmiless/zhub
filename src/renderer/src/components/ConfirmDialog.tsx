@@ -14,8 +14,8 @@ interface ConfirmDialogProps {
 export function ConfirmDialog({
   title,
   children,
-  confirmLabel = 'Confirmar',
-  cancelLabel = 'Cancelar',
+  confirmLabel = 'Confirm',
+  cancelLabel = 'Cancel',
   tone = 'default',
   onConfirm,
   onCancel
@@ -34,7 +34,7 @@ export function ConfirmDialog({
             <AlertTriangle size={17} strokeWidth={1.5} />
           </span>
           <h2>{title}</h2>
-          <button type="button" className="toast-close" onClick={onCancel} aria-label="Fechar">
+          <button type="button" className="toast-close" onClick={onCancel} aria-label="Close">
             <X size={15} strokeWidth={1.5} aria-hidden="true" />
           </button>
         </div>

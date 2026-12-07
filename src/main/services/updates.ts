@@ -51,7 +51,7 @@ export async function checkUpdates(): Promise<UpdateCheckResult> {
 
 export async function downloadAppUpdate(): Promise<void> {
   if (!app.isPackaged) {
-    throw new Error('As atualizações da app só estão disponíveis na versão instalada.')
+    throw new Error('App updates are only available in the installed version.')
   }
 
   ensureUpdater()
@@ -65,7 +65,7 @@ export function quitAndInstall(): void {
 
 export async function applyCatalogUpdate(): Promise<CatalogSnapshot> {
   if (!pendingCatalog) {
-    throw new Error('Não há nenhuma atualização de lista pendente.')
+    throw new Error("There's no pending list update.")
   }
 
   if (
@@ -73,7 +73,7 @@ export async function applyCatalogUpdate(): Promise<CatalogSnapshot> {
     isNewerVersion(pendingCatalog.minAppVersion, app.getVersion())
   ) {
     throw new Error(
-      `Esta lista precisa do zhub ${pendingCatalog.minAppVersion} ou superior. Atualiza primeiro a app.`
+      `This list needs ZHUB ${pendingCatalog.minAppVersion} or newer. Update the app first.`
     )
   }
 
@@ -86,7 +86,7 @@ async function checkAppUpdate(): Promise<AppUpdateInfo> {
   if (!app.isPackaged) {
     return {
       available: false,
-      error: 'As atualizações da app só estão disponíveis na versão instalada.'
+      error: 'App updates are only available in the installed version.'
     }
   }
 
@@ -119,7 +119,7 @@ async function checkCatalogUpdate(): Promise<CatalogUpdateInfo> {
     const remote = await fetchJson(url, config.checkTimeoutMs)
     const parsed = parseCatalog(remote)
     if (!parsed) {
-      return { available: false, error: 'A lista remota tem um formato inválido.' }
+      return { available: false, error: 'The remote list has an invalid format.' }
     }
 
     const current = await listCatalog()
@@ -230,13 +230,13 @@ async function fetchJson(url: string, timeoutMs: number): Promise<unknown> {
     })
 
     if (!response.ok) {
-      throw new Error(`O servidor respondeu com HTTP ${response.status}.`)
+      throw new Error(`The server responded with HTTP ${response.status}.`)
     }
 
     return await response.json()
   } catch (error) {
     if (controller.signal.aborted) {
-      throw new Error('A verificação da lista excedeu o tempo limite.')
+      throw new Error('The list check timed out.')
     }
     throw error
   } finally {
@@ -249,12 +249,12 @@ function validateRemoteUrl(value: string): void {
   try {
     url = new URL(value)
   } catch {
-    throw new Error('A URL da lista é inválida.')
+    throw new Error('The list URL is invalid.')
   }
 
   const isLocalhost = ['localhost', '127.0.0.1'].includes(url.hostname)
   if (url.protocol !== 'https:' && !(isLocalhost && url.protocol === 'http:')) {
-    throw new Error('A lista tem de ser servida por HTTPS.')
+    throw new Error('The list must be served over HTTPS.')
   }
 }
 

@@ -28,14 +28,14 @@ export function InstalledPage({
     <div className="page">
       <header className="page-header">
         <div>
-          <p className="eyebrow">Instalados</p>
-          <h1>A tua biblioteca</h1>
-          <p className="muted">Tudo o que já está pronto a usar neste computador.</p>
+          <p className="eyebrow">Installed</p>
+          <h1>Your library</h1>
+          <p className="muted">Everything that&apos;s ready to go on this PC.</p>
         </div>
         {installed.length > 0 ? (
           <button type="button" className="button" onClick={onOpenLibrary}>
             <FolderOpen size={14} strokeWidth={1.5} aria-hidden="true" />
-            Abrir pasta
+            Open folder
           </button>
         ) : null}
       </header>
@@ -45,10 +45,10 @@ export function InstalledPage({
           <span className="empty-icon">
             <Library size={30} strokeWidth={1.5} aria-hidden="true" />
           </span>
-          <h2>Nada instalado ainda</h2>
-          <p className="muted">Os itens que instalares aparecem aqui.</p>
+          <h2>Nothing installed yet</h2>
+          <p className="muted">Stuff you install shows up here.</p>
           <button type="button" className="button button-primary" onClick={onGoToCatalog}>
-            Explorar a loja
+            Browse the store
           </button>
         </div>
       ) : (
@@ -68,7 +68,7 @@ export function InstalledPage({
                     <span className="badge">{KIND_LABEL[item.kind]}</span>
                   </div>
                   <p className="muted small">
-                    v{item.version} · instalado a {formatDate(item.installedAt)}
+                    v{item.version} · installed {formatDate(item.installedAt)}
                   </p>
                 </div>
 
@@ -79,7 +79,7 @@ export function InstalledPage({
                     onClick={() => onLaunch(item)}
                   >
                     <Play size={12} strokeWidth={1.5} aria-hidden="true" />
-                    {item.executablePath ? 'Abrir' : 'Ver ficheiros'}
+                    {item.executablePath ? 'Open' : 'See files'}
                   </button>
                   <button
                     type="button"
@@ -87,7 +87,7 @@ export function InstalledPage({
                     onClick={() => onReveal(item)}
                   >
                     <FolderOpen size={12} strokeWidth={1.5} aria-hidden="true" />
-                    Pasta
+                    Folder
                   </button>
                   <button
                     type="button"
@@ -95,7 +95,7 @@ export function InstalledPage({
                     onClick={() => onUninstall(item)}
                   >
                     <Trash2 size={12} strokeWidth={1.5} aria-hidden="true" />
-                    Remover
+                    Remove
                   </button>
                 </div>
               </li>
