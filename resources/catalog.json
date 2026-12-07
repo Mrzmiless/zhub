@@ -1,8 +1,29 @@
 {
   "schemaVersion": 2,
-  "version": "2026.12.06.2",
-  "updatedAt": "2026-12-06T15:53:42Z",
-  "notes": "Empty list.",
-  "minAppVersion": "0.2.0",
-  "items": []
+  "version": "2026.12.07.2",
+  "updatedAt": "2026-12-07T20:29:08Z",
+  "notes": "Welcome added",
+  "minAppVersion": "1.0.0",
+  "items": [
+    {
+      "id": "welcome",
+      "name": "Welcome",
+      "description": "Welcome file to test",
+      "version": "1.0.0",
+      "kind": "tool",
+      "author": "zmiless",
+      "tags": [
+        "stuff"
+      ],
+      "sizeBytes": 14,
+      "artifact": {
+        "url": "https://raw.githubusercontent.com/Mrzmiless/zhub/refs/heads/main/items/hello.txt",
+        "fileName": "hello.txt",
+        "sha256": "cfa4d4cfce44758ac0086307620661246bd5cb9a10234768a1530a6b6653edce"
+      },
+      "install": {
+        "type": "download"
+      }
+    }
+  ]
 }
