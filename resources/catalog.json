@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "version": "2026.12.07.7",
-  "updatedAt": "2026-12-07T22:01:04Z",
+  "version": "2026.12.07.9",
+  "updatedAt": "2026-12-07T22:06:48Z",
   "notes": "Welcome added",
   "minAppVersion": "1.0.0",
   "items": [
@@ -40,6 +40,22 @@
       },
       "install": {
         "type": "download"
+      }
+    },
+    {
+      "id": "script",
+      "name": "aaaaa",
+      "description": "asddad",
+      "version": "1.0.0",
+      "kind": "tool",
+      "tags": [],
+      "artifact": {
+        "url": "https://raw.githubusercontent.com/Mrzmiless/zhub/refs/heads/main/items/some.bat",
+        "fileName": "some.bat"
+      },
+      "install": {
+        "type": "script",
+        "shell": "cmd"
       }
     }
   ]
