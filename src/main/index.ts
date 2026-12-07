@@ -1,8 +1,13 @@
 import { join } from 'node:path'
 import { app, BrowserWindow, Menu, nativeImage, session, shell, Tray } from 'electron'
+import type { AppSection } from '@shared/types'
 import icon from '../../resources/icon.png?asset'
 import { registerIpcHandlers } from './ipc'
-import { notify } from './services/notifications'
+import {
+  destroyNotificationCenter,
+  initNotificationCenter,
+  notify
+} from './services/notificationCenter'
 import {
   checkUpdatesNow,
   startUpdateWatcher,
@@ -12,6 +17,7 @@ import {
 let mainWindow: BrowserWindow | null = null
 let tray: Tray | null = null
 let isQuitting = false
+let pendingSection: AppSection | null = null
 
 // Windows uses this ID to group the app in the taskbar and to attribute
 // notifications. It must match the appId used by the installer.
@@ -33,6 +39,7 @@ if (!gotSingleInstanceLock) {
     })
 
     registerIpcHandlers()
+    initNotificationCenter({ onOpenSection: openAppSection })
     createWindow()
     createTray()
     startUpdateWatcher()
@@ -45,6 +52,7 @@ if (!gotSingleInstanceLock) {
   app.on('before-quit', () => {
     isQuitting = true
     stopUpdateWatcher()
+    destroyNotificationCenter()
     tray?.destroy()
     tray = null
   })
@@ -130,6 +138,10 @@ function createWindow(): void {
   } else {
     void mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
   }
+
+  mainWindow.webContents.on('did-finish-load', () => {
+    flushPendingSection()
+  })
 }
 
 function createTray(): void {
@@ -190,6 +202,27 @@ function showMainWindow(): void {
   if (mainWindow.isMinimized()) mainWindow.restore()
   mainWindow.show()
   mainWindow.focus()
+}
+
+/** Brings ZHUB forward and opens the section tied to a notification. */
+function openAppSection(section?: AppSection): void {
+  if (section) pendingSection = section
+
+  showMainWindow()
+  flushPendingSection()
+}
+
+function flushPendingSection(): void {
+  if (!pendingSection) return
+  if (!mainWindow || mainWindow.isDestroyed()) return
+
+  if (mainWindow.webContents.isLoading()) {
+    mainWindow.webContents.once('did-finish-load', flushPendingSection)
+    return
+  }
+
+  mainWindow.webContents.send('navigation:open', pendingSection)
+  pendingSection = null
 }
 
 function quitApp(): void {

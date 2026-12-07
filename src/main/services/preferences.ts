@@ -5,7 +5,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   disabledTags: [],
   checkUpdatesOnStartup: true,
   autoApplyCatalogUpdates: false,
-  allowScripts: false
+  allowScripts: false,
+  useLegacyNotifications: false
 }
 
 const TAG_PATTERN = /^[a-z0-9][a-z0-9_-]{0,31}$/
@@ -35,6 +36,7 @@ function normalizePreferences(input: Partial<Preferences>): Preferences {
     disabledTags,
     checkUpdatesOnStartup: input.checkUpdatesOnStartup !== false,
     autoApplyCatalogUpdates: input.autoApplyCatalogUpdates === true,
-    allowScripts: input.allowScripts === true
+    allowScripts: input.allowScripts === true,
+    useLegacyNotifications: input.useLegacyNotifications === true
   }
 }

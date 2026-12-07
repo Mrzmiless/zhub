@@ -56,6 +56,8 @@ export interface Preferences {
   autoApplyCatalogUpdates: boolean
   /** Install scripts need explicit opt-in. */
   allowScripts: boolean
+  /** Use the system notifications instead of the custom ZHUB popups. */
+  useLegacyNotifications: boolean
 }
 
 export type DownloadState =
@@ -134,6 +136,30 @@ export interface UpdateProgress {
   bytesPerSecond: number
 }
 
+/** App sections a notification can open. */
+export type AppSection = 'catalog' | 'downloads' | 'installed' | 'settings' | 'admin'
+
+export type NotificationTone = 'info' | 'success' | 'error'
+
+export interface NotificationInput {
+  /** Short heading. Defaults to "ZHUB". */
+  title?: string
+  body: string
+  tone?: NotificationTone
+  /** Section opened when the notification is clicked. */
+  section?: AppSection
+}
+
+export interface NotificationItem {
+  id: number
+  title: string
+  body: string
+  tone: NotificationTone
+  section?: AppSection
+  /** The card is sliding out and will be removed right after. */
+  exiting: boolean
+}
+
 /** Catalog without source metadata, used by the admin builder. */
 export interface CatalogDocument {
   version: string
@@ -177,8 +203,11 @@ export interface ZhubApi {
   adminValidateCatalog(raw: unknown): Promise<AdminValidationResult>
   adminSaveCatalog(content: string): Promise<string | null>
   adminCopyCatalog(content: string): Promise<void>
+  showNotification(input: NotificationInput): Promise<void>
+  testNotification(): Promise<void>
   onWindowMaximizedChange(callback: (maximized: boolean) => void): () => void
   onUpdatesChecked(callback: (event: UpdateCheckEvent) => void): () => void
   onDownloadProgress(callback: (progress: DownloadProgress) => void): () => void
   onUpdateProgress(callback: (progress: UpdateProgress) => void): () => void
+  onNavigate(callback: (section: AppSection) => void): () => void
 }

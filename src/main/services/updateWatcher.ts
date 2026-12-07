@@ -1,7 +1,7 @@
 import { BrowserWindow, net } from 'electron'
 import type { UpdateCheckEvent, UpdateCheckResult } from '@shared/types'
-import { notify } from './notifications'
 import { checkUpdates } from './updates'
+import { notify } from './notificationCenter'
 
 /** Checks the app and the list for updates every 2 minutes. */
 const CHECK_INTERVAL_MS = 2 * 60 * 1000
