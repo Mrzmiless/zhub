@@ -1,6 +1,6 @@
 {
   "name": "zhub",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A hub for sharing apps, games and files with friends",
   "main": "./out/main/index.js",
   "author": "dariovazzz",
