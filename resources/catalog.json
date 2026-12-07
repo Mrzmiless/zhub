@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "version": "2026.12.07.6",
-  "updatedAt": "2026-12-07T22:00:03Z",
+  "version": "2026.12.07.7",
+  "updatedAt": "2026-12-07T22:01:04Z",
   "notes": "Welcome added",
   "minAppVersion": "1.0.0",
   "items": [
@@ -28,7 +28,7 @@
       "id": "test500",
       "name": "Test 500MB",
       "description": "AAAA",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "kind": "app",
       "author": "zmiless",
       "tags": [
