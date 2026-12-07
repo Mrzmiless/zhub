@@ -18,8 +18,7 @@
       "sizeBytes": 14,
       "artifact": {
         "url": "https://raw.githubusercontent.com/Mrzmiless/zhub/refs/heads/main/items/hello.txt",
-        "fileName": "hello.txt",
-        "sha256": "cfa4d4cfce44758ac0086307620661246bd5cb9a10234768a1530a6b6653edce"
+        "fileName": "hello.txt"
       },
       "install": {
         "type": "download"

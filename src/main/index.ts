@@ -13,6 +13,10 @@ let mainWindow: BrowserWindow | null = null
 let tray: Tray | null = null
 let isQuitting = false
 
+// Windows uses this ID to group the app in the taskbar and to attribute
+// notifications. It must match the appId used by the installer.
+app.setAppUserModelId('com.zhub.app')
+
 const gotSingleInstanceLock = app.requestSingleInstanceLock()
 
 if (!gotSingleInstanceLock) {
@@ -23,8 +27,6 @@ if (!gotSingleInstanceLock) {
   })
 
   app.whenReady().then(() => {
-    app.setAppUserModelId('com.zhub.app')
-
     // No camera, microphone, notifications, etc. without explicit implementation.
     session.defaultSession.setPermissionRequestHandler((_webContents, _permission, callback) => {
       callback(false)

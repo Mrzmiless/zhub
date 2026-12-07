@@ -398,9 +398,7 @@ export function SettingsPage({
 
           <ul className="checklist">
             <li>Downloads only over HTTPS (or localhost while developing).</li>
-            <li>
-              <code>.zip</code> archives and scripts need a valid SHA-256.
-            </li>
+            <li>Archives are protected against path traversal and symlinks.</li>
             <li>Files only ever get written inside the app library.</li>
             <li>The renderer is sandboxed, no Node.js, with typed IPC.</li>
           </ul>

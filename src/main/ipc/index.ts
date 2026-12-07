@@ -14,7 +14,6 @@ import {
 import { cancelInstall, installItem, isInstalling } from '../services/downloads'
 import {
   copyCatalogToClipboard,
-  hashLocalFile,
   isAdminConfigured,
   saveCatalogFile,
   validateCatalogForAdmin,
@@ -191,7 +190,6 @@ export function registerIpcHandlers(): void {
   ipcMain.handle('admin:validate-catalog', (_event, raw: unknown) =>
     validateCatalogForAdmin(raw)
   )
-  ipcMain.handle('admin:hash-file', () => hashLocalFile())
   ipcMain.handle('admin:save-catalog', (_event, content: unknown) => {
     if (typeof content !== 'string') throw new Error('Invalid content.')
     return saveCatalogFile(content)

@@ -7,7 +7,6 @@ import {
   Copy,
   Download,
   FileJson,
-  Hash,
   Pencil,
   Plus,
   Save,
@@ -22,7 +21,7 @@ import type {
   CatalogSnapshot,
   ItemKind
 } from '@shared/types'
-import { errorMessage, formatBytes } from '../lib/format'
+import { errorMessage } from '../lib/format'
 
 interface AdminPageProps {
   initialCatalog: CatalogSnapshot | null
@@ -211,7 +210,7 @@ export function AdminPage({ initialCatalog, onClose, onNotify }: AdminPageProps)
           <p className="eyebrow">Admin · hidden page</p>
           <h1>Catalog builder</h1>
           <p className="muted">
-            Create items, hash files with SHA-256 and export the JSON to publish with{' '}
+            Create items and export the JSON to publish with{' '}
             <code>app.py --publish-catalog</code>.
           </p>
         </div>
@@ -537,26 +536,6 @@ function ItemEditor({ item, index, onSave, onCancel, onNotify }: ItemEditorProps
     }))
   }
 
-  async function calculateHash(): Promise<void> {
-    try {
-      const result = await window.zhub.adminHashFile()
-      if (!result) return
-
-      setDraft((current) => ({
-        ...current,
-        sizeBytes: current.sizeBytes ?? result.sizeBytes,
-        artifact: {
-          ...current.artifact,
-          fileName: current.artifact.fileName || result.fileName,
-          sha256: result.sha256
-        }
-      }))
-      onNotify(`SHA-256 calculated (${formatBytes(result.sizeBytes)}).`)
-    } catch (error) {
-      onNotify(errorMessage(error), 'error')
-    }
-  }
-
   function fillFileNameFromUrl(): void {
     try {
       const url = new URL(draft.artifact.url)
@@ -586,8 +565,7 @@ function ItemEditor({ item, index, onSave, onCancel, onNotify }: ItemEditorProps
         .filter(Boolean),
       artifact: {
         url: draft.artifact.url.trim(),
-        fileName: draft.artifact.fileName.trim(),
-        sha256: draft.artifact.sha256?.trim() || undefined
+        fileName: draft.artifact.fileName.trim()
       },
       install: {
         type: installType,
@@ -758,22 +736,6 @@ function ItemEditor({ item, index, onSave, onCancel, onNotify }: ItemEditorProps
               From URL
             </button>
           </div>
-        </label>
-
-        <label className="admin-field">
-          <span>SHA-256</span>
-          <div className="admin-input-row">
-            <input
-              value={draft.artifact.sha256 ?? ''}
-              placeholder="64 hex characters"
-              onChange={(event) => setArtifact({ sha256: event.target.value || undefined })}
-            />
-            <button type="button" className="button button-small" onClick={() => void calculateHash()}>
-              <Hash size={12} strokeWidth={1.5} aria-hidden="true" />
-              File
-            </button>
-          </div>
-          <small>Required for archives and scripts.</small>
         </label>
 
         <div className="admin-field admin-field-wide admin-divider">

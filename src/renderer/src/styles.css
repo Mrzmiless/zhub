@@ -799,7 +799,6 @@ p {
 }
 
 .status-downloading,
-.status-verifying,
 .status-queued {
   color: #ffffff;
   border-color: #4a4a4a;

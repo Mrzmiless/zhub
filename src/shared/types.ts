@@ -5,8 +5,6 @@ export interface Artifact {
   url: string
   /** Final file name (no directories). */
   fileName: string
-  /** Expected SHA-256. Required for archives and scripts. */
-  sha256?: string
 }
 
 export type InstallType = 'download' | 'archive' | 'script'
@@ -63,7 +61,6 @@ export interface Preferences {
 export type DownloadState =
   | 'queued'
   | 'downloading'
-  | 'verifying'
   | 'installing'
   | 'done'
   | 'error'
@@ -152,12 +149,6 @@ export interface AdminValidationResult {
   catalog?: CatalogDocument
 }
 
-export interface AdminFileHash {
-  fileName: string
-  sizeBytes: number
-  sha256: string
-}
-
 export interface ZhubApi {
   /** Main process platform (win32, darwin, linux…). */
   platform: string
@@ -184,7 +175,6 @@ export interface ZhubApi {
   adminIsConfigured(): Promise<boolean>
   adminUnlock(password: string): Promise<boolean>
   adminValidateCatalog(raw: unknown): Promise<AdminValidationResult>
-  adminHashFile(): Promise<AdminFileHash | null>
   adminSaveCatalog(content: string): Promise<string | null>
   adminCopyCatalog(content: string): Promise<void>
   onWindowMaximizedChange(callback: (maximized: boolean) => void): () => void

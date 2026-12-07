@@ -76,8 +76,7 @@ process before it reaches the renderer. The remote version is read from
       "sizeBytes": 524288000,
       "artifact": {
         "url": "https://example.com/my-game-1.2.0.zip",
-        "fileName": "my-game-1.2.0.zip",
-        "sha256": "…64 hex characters…"
+        "fileName": "my-game-1.2.0.zip"
       },
       "install": { "type": "archive" },
       "launch": { "executable": "MyGame.exe", "args": [] }
@@ -90,9 +89,9 @@ process before it reaches the renderer. The remote version is read from
 
 | `install.type` | Behavior |
 | -------------- | -------- |
-| `download` | Downloads the file to `library/<id>/`. Checksum required for `app`, `game` and `tool`. |
-| `archive` | Downloads a `.zip` with a required SHA-256 and extracts it to `library/<id>/`. Protected against path traversal and symlinks. |
-| `script` | Downloads a `.ps1`, `.cmd` or `.bat` with a required SHA-256 and runs it. Needs `allowScripts` in Settings and confirmation in the UI. 10-minute timeout and a log in `install.log`. |
+| `download` | Downloads the file to `library/<id>/`. |
+| `archive` | Downloads a `.zip` and extracts it to `library/<id>/`. Protected against path traversal and symlinks. |
+| `script` | Downloads a `.ps1`, `.cmd` or `.bat` and runs it. Needs `allowScripts` in Settings and confirmation in the UI. 10-minute timeout and a log in `install.log`. |
 
 - `launch.executable` is relative to the item folder and only opens `.exe` files (or
   opens the folder when there isn't one).
@@ -142,7 +141,6 @@ Stored in `%APPDATA%\zhub\preferences.json`:
 - minimal preload: only exposes typed IPC methods
 - validation of IDs, URLs, file names, tags, args and paths in the main process
 - HTTPS-only downloads (HTTP only for localhost in development)
-- SHA-256 required for archives, scripts and `app`/`game`/`tool` items
 - writes confined to the app library; never outside it
 - `.zip` extraction protected against path traversal and symlinks
 - scripts only run with explicit opt-in, UI confirmation, a timeout and a log
@@ -155,8 +153,8 @@ Before handing it to friends, also consider:
 
 1. **Code signing** the Windows executable (EV/OV certificate). Without it SmartScreen
    will warn. Configure `CSC_LINK`/`CSC_KEY_PASSWORD`.
-2. **Signing the remote catalog** (e.g. Ed25519) so nobody can change URLs and
-   checksums.
+2. **Signing the remote catalog** (e.g. Ed25519) so nobody can swap the
+   download URLs.
 3. **Logs and crash reporting** plus size/rate limits on downloads.
 
 ## Local data

@@ -11,7 +11,6 @@ interface DownloadsPageProps {
 
 const STATE_ORDER: Record<DownloadProgress['state'], number> = {
   downloading: 0,
-  verifying: 1,
   installing: 2,
   queued: 3,
   error: 4,

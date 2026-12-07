@@ -1,5 +1,4 @@
 import { spawn, type ChildProcess } from 'node:child_process'
-import { createHash } from 'node:crypto'
 import { createWriteStream } from 'node:fs'
 import { access, mkdir, rename, rm } from 'node:fs/promises'
 import { extname, join } from 'node:path'
@@ -17,7 +16,6 @@ import type {
 import { addInstalled, joinInside } from './installed'
 import { paths } from './paths'
 
-const EXECUTABLE_KINDS = new Set(['app', 'game', 'tool'])
 const SCRIPT_EXTENSIONS = new Set(['.ps1', '.cmd', '.bat'])
 const SCRIPT_TIMEOUT_MS = 10 * 60 * 1000
 
@@ -57,23 +55,12 @@ export async function installItem(
     throw new Error('This item is already installing.')
   }
 
-  const needsChecksum =
-    item.install.type === 'archive' || item.install.type === 'script'
-  const isExecutableKind = EXECUTABLE_KINDS.has(item.kind)
-
-  if (!item.artifact.sha256 && (needsChecksum || isExecutableKind)) {
-    throw new Error(
-      "The catalog doesn't set a SHA-256 checksum for this item. Install blocked for safety."
-    )
-  }
-
   const entry: ActiveInstall = { controller: new AbortController() }
   active.set(item.id, entry)
 
   const dir = join(paths.library, item.id)
   const finalPath = joinInside(dir, item.artifact.fileName)
   const partPath = `${finalPath}.part`
-  const hasher = createHash('sha256')
 
   let total = item.sizeBytes ?? 0
   let received = 0
@@ -128,7 +115,6 @@ export async function installItem(
     const meter = new Transform({
       transform(chunk: Buffer, _encoding, callback: TransformCallback) {
         received += chunk.length
-        hasher.update(chunk)
         sendThrottled()
         callback(null, chunk)
       }
@@ -139,18 +125,6 @@ export async function installItem(
       meter,
       createWriteStream(partPath, { flags: 'w' })
     )
-
-    send('verifying', 100)
-
-    const digest = hasher.digest('hex')
-    if (
-      item.artifact.sha256 &&
-      digest.toLowerCase() !== item.artifact.sha256.toLowerCase()
-    ) {
-      throw new Error(
-        "The SHA-256 checksum doesn't match. The file may be corrupted or tampered with."
-      )
-    }
 
     await rm(finalPath, { force: true })
     await rename(partPath, finalPath)

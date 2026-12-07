@@ -221,33 +221,12 @@ function parseItem(
 
   const parsedArtifact = parseArtifact(artifact)
   if (!parsedArtifact) {
-    return fail(
-      'invalid artifact. Needs an HTTPS URL, a valid fileName and a 64-character hex sha256 (when provided).'
-    )
+    return fail('invalid artifact. Needs an HTTPS URL and a valid fileName.')
   }
 
   const parsedInstall = parseInstall(install)
   if (!parsedInstall) {
     return fail('invalid install. Use download, archive or script.')
-  }
-
-  if (
-    (parsedInstall.type === 'archive' || parsedInstall.type === 'script') &&
-    !parsedArtifact.sha256
-  ) {
-    return fail(`${parsedInstall.type} items need a sha256.`)
-  }
-
-  // Plain downloads can skip the checksum, but executable kinds
-  // (app/game/tool) would then be blocked by the download service.
-  if (
-    parsedInstall.type === 'download' &&
-    ['app', 'game', 'tool'].includes(kind) &&
-    !parsedArtifact.sha256
-  ) {
-    errors?.push(
-      `${label}: ${kind} items need a sha256 to be installable.`
-    )
   }
 
   if (
@@ -298,12 +277,9 @@ function parseItem(
 function parseArtifact(value: unknown): Artifact | null {
   if (!isRecord(value)) return null
 
-  const { url, fileName, sha256 } = value
+  const { url, fileName } = value
   if (!isString(url)) return null
   if (!isString(fileName) || !FILE_NAME_PATTERN.test(fileName)) return null
-  if (sha256 !== undefined && (!isString(sha256) || !/^[a-f0-9]{64}$/i.test(sha256))) {
-    return null
-  }
 
   let parsedUrl: URL
   try {
@@ -319,8 +295,7 @@ function parseArtifact(value: unknown): Artifact | null {
 
   return {
     url: parsedUrl.toString(),
-    fileName,
-    sha256: isString(sha256) ? sha256 : undefined
+    fileName
   }
 }
 

@@ -1,10 +1,8 @@
-import { createHash, scryptSync, timingSafeEqual } from 'node:crypto'
-import { createReadStream } from 'node:fs'
+import { scryptSync, timingSafeEqual } from 'node:crypto'
 import { writeFile } from 'node:fs/promises'
-import { basename, join } from 'node:path'
+import { join } from 'node:path'
 import { app, clipboard, dialog } from 'electron'
 import type {
-  AdminFileHash,
   AdminValidationResult,
   CatalogDocument
 } from '@shared/types'
@@ -63,32 +61,6 @@ export function validateCatalogForAdmin(raw: unknown): AdminValidationResult {
     ok: errors.length === 0 && catalog !== null,
     errors,
     catalog: catalog ? toDocument(catalog) : undefined
-  }
-}
-
-/** Opens the file picker and calculates the SHA-256 of the chosen file. */
-export async function hashLocalFile(): Promise<AdminFileHash | null> {
-  const result = await dialog.showOpenDialog({
-    title: 'Choose a file to hash with SHA-256',
-    properties: ['openFile']
-  })
-
-  const filePath = result.filePaths[0]
-  if (result.canceled || !filePath) return null
-
-  const hasher = createHash('sha256')
-  let sizeBytes = 0
-
-  for await (const chunk of createReadStream(filePath)) {
-    const buffer = chunk as Buffer
-    hasher.update(buffer)
-    sizeBytes += buffer.length
-  }
-
-  return {
-    fileName: basename(filePath),
-    sizeBytes,
-    sha256: hasher.digest('hex')
   }
 }
 

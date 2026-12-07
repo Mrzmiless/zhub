@@ -31,7 +31,6 @@ const api: ZhubApi = {
   adminIsConfigured: () => ipcRenderer.invoke('admin:is-configured'),
   adminUnlock: (password) => ipcRenderer.invoke('admin:unlock', password),
   adminValidateCatalog: (raw) => ipcRenderer.invoke('admin:validate-catalog', raw),
-  adminHashFile: () => ipcRenderer.invoke('admin:hash-file'),
   adminSaveCatalog: (content) => ipcRenderer.invoke('admin:save-catalog', content),
   adminCopyCatalog: (content) => ipcRenderer.invoke('admin:copy-catalog', content),
   onWindowMaximizedChange: (callback) =>

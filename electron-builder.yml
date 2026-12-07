@@ -1,5 +1,5 @@
 appId: com.zhub.app
-productName: zhub
+productName: ZHUB
 directories:
   output: dist
   buildResources: build
