@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "version": "2026.12.07.4",
-  "updatedAt": "2026-12-07T20:39:23Z",
+  "version": "2026.12.07.5",
+  "updatedAt": "2026-12-07T21:58:14Z",
   "notes": "Welcome added",
   "minAppVersion": "1.0.0",
   "items": [
@@ -19,6 +19,24 @@
       "artifact": {
         "url": "https://raw.githubusercontent.com/Mrzmiless/zhub/refs/heads/main/items/hello.txt",
         "fileName": "hello.txt"
+      },
+      "install": {
+        "type": "download"
+      }
+    },
+    {
+      "id": "test500",
+      "name": "Test 500MB",
+      "description": "AAAA",
+      "version": "1.0.0",
+      "kind": "app",
+      "author": "zmiless",
+      "tags": [
+        "stuff"
+      ],
+      "artifact": {
+        "url": "https://drive.usercontent.google.com/download?id=1DuzoYE-IHcvgaX_tk4_P0xOCnwZ_Zrsf&export=download&authuser=0&confirm=t&uuid=a6582e46-ec9e-40ef-be81-d415a8456311&at=AMrWOn1iODgeyaU3LTAQObD8nuV8%3A1796680412565",
+        "fileName": "test-500mb.bin"
       },
       "install": {
         "type": "download"
