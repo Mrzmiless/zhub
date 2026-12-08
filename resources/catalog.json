@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "version": "2026.12.07.9",
-  "updatedAt": "2026-12-07T22:06:48Z",
+  "version": "2026.12.08.1",
+  "updatedAt": "2026-12-08T22:11:23.869Z",
   "notes": "Welcome added",
   "minAppVersion": "1.0.0",
   "items": [
@@ -25,37 +25,24 @@
       }
     },
     {
-      "id": "test500",
-      "name": "Test 500MB",
-      "description": "AAAA",
-      "version": "1.0.1",
+      "id": "factorioforge-install",
+      "name": "FF Installer",
+      "description": "Factoio Forge Installer",
+      "version": "1.0.0",
       "kind": "app",
       "author": "zmiless",
       "tags": [
-        "stuff"
+        "games"
       ],
       "artifact": {
-        "url": "https://drive.usercontent.google.com/download?id=1DuzoYE-IHcvgaX_tk4_P0xOCnwZ_Zrsf&export=download&authuser=0&confirm=t&uuid=a6582e46-ec9e-40ef-be81-d415a8456311&at=AMrWOn1iODgeyaU3LTAQObD8nuV8%3A1796680412565",
-        "fileName": "test-500mb.bin"
+        "url": "https://store5.gofile.io/download/web/cfa0de65-081a-47e2-941d-1e9a8980905e/Factorio-Forge-Setup-1.0.4.exe",
+        "fileName": "Factorio-Forge-Setup-1.0.4.exe"
       },
       "install": {
         "type": "download"
-      }
-    },
-    {
-      "id": "script",
-      "name": "aaaaa",
-      "description": "asddad",
-      "version": "1.0.0",
-      "kind": "tool",
-      "tags": [],
-      "artifact": {
-        "url": "https://raw.githubusercontent.com/Mrzmiless/zhub/refs/heads/main/items/some.bat",
-        "fileName": "some.bat"
       },
-      "install": {
-        "type": "script",
-        "shell": "cmd"
+      "launch": {
+        "executable": "Factorio-Forge-Setup-1.0.4.exe"
       }
     }
   ]
