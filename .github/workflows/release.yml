@@ -9,16 +9,17 @@ on:
 permissions:
   contents: write
 
+# This repository uses the SHA-256 git object format, so the runner's git
+# client must use the same algorithm when it fetches the source.
+env:
+  GIT_DEFAULT_HASH: sha256
+
 jobs:
   windows:
     runs-on: windows-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          # Checkout by ref name instead of the raw commit SHA. This repository
-          # uses SHA-256 object IDs and fetching a detached SHA fails.
-          ref: ${{ github.ref }}
 
       - name: Setup Node
         uses: actions/setup-node@v4
