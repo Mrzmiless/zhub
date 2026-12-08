@@ -58,6 +58,8 @@ export interface Preferences {
   allowScripts: boolean
   /** Use the system notifications instead of the custom ZHUB popups. */
   useLegacyNotifications: boolean
+  /** Play resources/notification.mp3 when a notification is shown. */
+  notificationSound: boolean
 }
 
 export type DownloadState =
@@ -151,13 +153,26 @@ export interface NotificationInput {
 }
 
 export interface NotificationItem {
-  id: number
+  /** UUID created with crypto.randomUUID(). */
+  id: string
   title: string
   body: string
   tone: NotificationTone
   section?: AppSection
   /** The card is sliding out and will be removed right after. */
   exiting: boolean
+}
+
+/** Bridge exposed only to the notification window renderer. */
+export interface NotificationApi {
+  onState(callback: (items: NotificationItem[]) => void): () => void
+  onSound(callback: () => void): () => void
+  ready(): void
+  dismiss(id: string): void
+  click(id: string): void
+  setHover(id: string, hovering: boolean): void
+  reportHeight(height: number): void
+  exitFinished(id: string): void
 }
 
 /** Catalog without source metadata, used by the admin builder. */
@@ -178,6 +193,8 @@ export interface AdminValidationResult {
 export interface ZhubApi {
   /** Main process platform (win32, darwin, linux…). */
   platform: string
+  /** Runtime app version, read from the main process at startup. */
+  appVersion: string
   getPreferences(): Promise<Preferences>
   savePreferences(preferences: Preferences): Promise<Preferences>
   getCatalog(): Promise<CatalogSnapshot>
@@ -204,7 +221,7 @@ export interface ZhubApi {
   adminSaveCatalog(content: string): Promise<string | null>
   adminCopyCatalog(content: string): Promise<void>
   showNotification(input: NotificationInput): Promise<void>
-  testNotification(): Promise<void>
+  testNotification(tone: NotificationTone): Promise<void>
   onWindowMaximizedChange(callback: (maximized: boolean) => void): () => void
   onUpdatesChecked(callback: (event: UpdateCheckEvent) => void): () => void
   onDownloadProgress(callback: (progress: DownloadProgress) => void): () => void

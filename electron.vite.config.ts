@@ -40,6 +40,14 @@ export default defineConfig({
       alias: {
         '@shared': resolve('src/shared')
       }
+    },
+    build: {
+      rollupOptions: {
+        input: {
+          index: resolve('src/preload/index.ts'),
+          notification: resolve('src/preload/notification.ts')
+        }
+      }
     }
   },
   renderer: {
@@ -47,6 +55,14 @@ export default defineConfig({
       alias: {
         '@renderer': resolve('src/renderer/src'),
         '@shared': resolve('src/shared')
+      }
+    },
+    build: {
+      rollupOptions: {
+        input: {
+          index: resolve('src/renderer/index.html'),
+          notification: resolve('src/renderer/notification.html')
+        }
       }
     },
     plugins: [react(), productionCsp]

@@ -96,20 +96,36 @@ function announce(result: UpdateCheckResult): void {
       ? result.catalog.version
       : undefined
 
-  const lines: string[] = []
-  if (appVersion && appVersion !== seenAppVersion) {
-    lines.push(`App: version ${appVersion}`)
-  }
-  if (catalogVersion && catalogVersion !== seenCatalogVersion) {
-    lines.push(`List: version ${catalogVersion}`)
+  const newApp = Boolean(appVersion && appVersion !== seenAppVersion)
+  const newCatalog = Boolean(catalogVersion && catalogVersion !== seenCatalogVersion)
+
+  if (newApp && newCatalog) {
+    notify({
+      title: 'Updates available',
+      body: `App ${appVersion} and list ${catalogVersion} are ready.`,
+      tone: 'info',
+      section: 'settings'
+    })
+    return
   }
 
-  if (lines.length === 0) return
+  if (newApp && appVersion) {
+    notify({
+      title: 'App update available',
+      body: `Version ${appVersion} is ready to download.`,
+      tone: 'info',
+      section: 'settings'
+    })
+  }
 
-  notify({
-    title: 'Updates available in ZHUB',
-    body: `${lines.join('\n')}\nClick to open ZHUB.`
-  })
+  if (newCatalog && catalogVersion) {
+    notify({
+      title: 'New items available',
+      body: `List ${catalogVersion} is ready to update.`,
+      tone: 'info',
+      section: 'catalog'
+    })
+  }
 }
 
 function broadcast(result: UpdateCheckResult, hasNew: boolean): void {

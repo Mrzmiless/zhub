@@ -337,6 +337,11 @@ p {
   border-color: #333333;
 }
 
+.sidebar-chip-icon-only {
+  justify-content: center;
+  padding: 7px;
+}
+
 .sidebar-chip-mark {
   display: grid;
   place-items: center;
@@ -885,6 +890,10 @@ p {
   display: flex;
   gap: 8px;
   margin-top: auto;
+}
+
+.notification-test-actions {
+  flex-wrap: wrap;
 }
 
 .checklist {

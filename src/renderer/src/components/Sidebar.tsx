@@ -53,7 +53,7 @@ export function Sidebar({
         <span className="brand-mark">Z</span>
         <div className="brand-text">
           <strong>ZHUB</strong>
-          <span>your hub</span>
+          <span>{appVersion ? `V${appVersion}` : 'V...'}</span>
         </div>
       </div>
 
@@ -87,17 +87,13 @@ export function Sidebar({
       <div className="sidebar-footer">
         <button
           type="button"
-          className="sidebar-chip"
+          className="sidebar-chip sidebar-chip-icon-only"
           onClick={() => onTab('settings')}
-          title="Preferences and updates"
+          title={appVersion ? `ZHUB V${appVersion}` : 'Preferences and updates'}
+          aria-label="Settings"
         >
           <span className="sidebar-chip-mark">Z</span>
-          <span className="sidebar-chip-text">
-            <strong>ZHUB</strong>
-            <span>{appVersion ? `v${appVersion}` : 'local hub'}</span>
-          </span>
         </button>
-        <p className="sidebar-note">Local hub · no account</p>
       </div>
     </aside>
   )

@@ -19,8 +19,8 @@ import { getPreferences } from './preferences'
 const MAX_VISIBLE = 3
 const DISPLAY_MS = 5000
 const EXIT_MS = 300
-const WINDOW_WIDTH = 380
-const SCREEN_MARGIN = 16
+const EXIT_FALLBACK_MS = 900
+const WINDOW_WIDTH = 340
 
 const appIcon = nativeImage.createFromPath(iconPath)
 
@@ -29,11 +29,14 @@ interface PendingNotification {
   body: string
   tone: NotificationTone
   section?: AppSection
+  /** Play resources/notification.mp3 when the card is actually shown. */
+  sound: boolean
 }
 
 interface VisibleEntry {
   item: NotificationItem
   timer: NodeJS.Timeout | null
+  exitTimer: NodeJS.Timeout | null
   remaining: number
   startedAt: number
 }
@@ -41,7 +44,7 @@ interface VisibleEntry {
 let notificationWindow: BrowserWindow | null = null
 let windowReady = false
 let measuredHeight = 0
-let nextId = 1
+let pendingSound = false
 let openSectionHandler: ((section?: AppSection) => void) | null = null
 let listening = false
 
@@ -61,19 +64,31 @@ export function initNotificationCenter(options: {
   if (listening) return
   listening = true
 
+  ipcMain.on('notification:ready', (event) => {
+    if (!isNotificationWindow(event)) return
+    renderState()
+
+    if (pendingSound) {
+      pendingSound = false
+      sendSound()
+    }
+
+    maybeShow()
+  })
+
   ipcMain.on('notification:dismiss', (event, id: unknown) => {
-    if (!isNotificationWindow(event) || typeof id !== 'number') return
+    if (!isNotificationWindow(event) || typeof id !== 'string') return
     dismissNotification(id)
   })
 
   ipcMain.on('notification:click', (event, id: unknown) => {
-    if (!isNotificationWindow(event) || typeof id !== 'number') return
+    if (!isNotificationWindow(event) || typeof id !== 'string') return
     openNotification(id)
   })
 
   ipcMain.on('notification:hover', (event, id: unknown, hovering: unknown) => {
     if (!isNotificationWindow(event)) return
-    if (typeof id !== 'number' || typeof hovering !== 'boolean') return
+    if (typeof id !== 'string' || typeof hovering !== 'boolean') return
     setNotificationHover(id, hovering)
   })
 
@@ -81,26 +96,36 @@ export function initNotificationCenter(options: {
     if (!isNotificationWindow(event) || typeof height !== 'number') return
     updateHeight(height)
   })
+
+  ipcMain.on('notification:exit-finished', (event, id: unknown) => {
+    if (!isNotificationWindow(event) || typeof id !== 'string') return
+    finishExit(id)
+  })
 }
 
 /** Sends a notification through the custom popup or the native system one. */
 export function notify(input: NotificationInput): void {
-  const payload = normalize(input)
-  if (!payload.body) return
-
   void getPreferences()
     .then((preferences) => {
+      const payload = normalize(input, preferences.notificationSound)
+
       if (preferences.useLegacyNotifications) showLegacy(payload)
       else showCustom(payload)
     })
-    .catch(() => showCustom(payload))
+    .catch(() => showCustom(normalize(input, true)))
 }
 
 /** Closes every custom popup, used when switching to legacy notifications. */
 export function dismissAllNotifications(): void {
-  for (const entry of visible) clearTimer(entry)
+  for (const entry of visible) {
+    clearTimer(entry)
+    if (entry.exitTimer) clearTimeout(entry.exitTimer)
+  }
+
   visible.length = 0
   queued.length = 0
+  pendingSound = false
+  measuredHeight = 0
   renderState()
   notificationWindow?.hide()
 }
@@ -119,9 +144,10 @@ export function destroyNotificationCenter(): void {
   notificationWindow = null
   windowReady = false
   measuredHeight = 0
+  pendingSound = false
 }
 
-function normalize(input: NotificationInput): PendingNotification {
+function normalize(input: NotificationInput, sound: boolean): PendingNotification {
   const rawTitle = typeof input.title === 'string' ? input.title.trim() : ''
   const rawBody = typeof input.body === 'string' ? input.body.trim() : ''
   const tone: NotificationTone =
@@ -131,7 +157,8 @@ function normalize(input: NotificationInput): PendingNotification {
     title: (rawTitle || 'ZHUB').slice(0, 80),
     body: rawBody.slice(0, 240),
     tone,
-    section: isSection(input.section) ? input.section : undefined
+    section: isSection(input.section) ? input.section : undefined,
+    sound
   }
 }
 
@@ -159,7 +186,7 @@ function showCustom(payload: PendingNotification): void {
 function pushVisible(payload: PendingNotification): void {
   const entry: VisibleEntry = {
     item: {
-      id: nextId++,
+      id: crypto.randomUUID(),
       title: payload.title,
       body: payload.body,
       tone: payload.tone,
@@ -167,12 +194,14 @@ function pushVisible(payload: PendingNotification): void {
       exiting: false
     },
     timer: null,
+    exitTimer: null,
     remaining: DISPLAY_MS,
     startedAt: 0
   }
 
   visible.push(entry)
   startTimer(entry)
+  if (payload.sound) requestSound()
   renderState()
   maybeShow()
 }
@@ -184,7 +213,7 @@ function fillFromQueue(): void {
 
     const entry: VisibleEntry = {
       item: {
-        id: nextId++,
+        id: crypto.randomUUID(),
         title: next.title,
         body: next.body,
         tone: next.tone,
@@ -192,12 +221,14 @@ function fillFromQueue(): void {
         exiting: false
       },
       timer: null,
+      exitTimer: null,
       remaining: DISPLAY_MS,
       startedAt: 0
     }
 
     visible.push(entry)
     startTimer(entry)
+    if (next.sound) requestSound()
   }
 }
 
@@ -230,7 +261,8 @@ function ensureWindow(): void {
       nodeIntegration: false,
       webSecurity: true,
       spellcheck: false,
-      backgroundThrottling: false
+      backgroundThrottling: false,
+      autoplayPolicy: 'no-user-gesture-required'
     }
   })
 
@@ -241,12 +273,17 @@ function ensureWindow(): void {
   window.on('closed', () => {
     if (notificationWindow !== window) return
 
-    for (const entry of visible) clearTimer(entry)
+    for (const entry of visible) {
+      clearTimer(entry)
+      if (entry.exitTimer) clearTimeout(entry.exitTimer)
+    }
+
     visible.length = 0
     queued.length = 0
     notificationWindow = null
     windowReady = false
     measuredHeight = 0
+    pendingSound = false
   })
 
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
@@ -276,10 +313,29 @@ function renderState(): void {
   )
 }
 
+function requestSound(): void {
+  if (!windowReady) {
+    pendingSound = true
+    return
+  }
+
+  sendSound()
+}
+
+function sendSound(): void {
+  const window = notificationWindow
+  if (!window || window.isDestroyed() || !windowReady) {
+    pendingSound = true
+    return
+  }
+
+  window.webContents.send('notification:sound')
+}
+
 function updateHeight(value: number): void {
   if (!Number.isFinite(value)) return
 
-  const next = Math.round(Math.min(1200, Math.max(1, value)))
+  const next = value <= 0 ? 0 : Math.round(Math.min(1200, Math.max(1, value)))
   if (next !== measuredHeight) measuredHeight = next
   maybeShow()
 }
@@ -308,12 +364,13 @@ function positionWindow(): void {
   if (!window || window.isDestroyed()) return
 
   const { workArea } = screen.getPrimaryDisplay()
-  const width = WINDOW_WIDTH
+  const width = Math.min(WINDOW_WIDTH, workArea.width)
   const height = Math.max(1, measuredHeight)
 
+  // Flush with the screen edge and the top of the taskbar: no margins at all.
   window.setBounds({
-    x: Math.round(workArea.x + workArea.width - width - SCREEN_MARGIN),
-    y: Math.round(workArea.y + workArea.height - height - SCREEN_MARGIN),
+    x: Math.round(workArea.x + workArea.width - width),
+    y: Math.round(workArea.y + workArea.height - height),
     width,
     height
   })
@@ -351,7 +408,7 @@ function resumeTimer(entry: VisibleEntry): void {
   startTimer(entry)
 }
 
-function setNotificationHover(id: number, hovering: boolean): void {
+function setNotificationHover(id: string, hovering: boolean): void {
   const entry = visible.find((candidate) => candidate.item.id === id)
   if (!entry || entry.item.exiting) return
 
@@ -359,7 +416,7 @@ function setNotificationHover(id: number, hovering: boolean): void {
   else resumeTimer(entry)
 }
 
-function dismissNotification(id: number): void {
+function dismissNotification(id: string): void {
   const entry = visible.find((candidate) => candidate.item.id === id)
   if (!entry || entry.item.exiting) return
 
@@ -367,19 +424,30 @@ function dismissNotification(id: number): void {
   entry.item = { ...entry.item, exiting: true }
   renderState()
 
-  // Give the card time to slide out before removing it and shrinking the window.
-  setTimeout(() => {
-    const index = visible.findIndex((candidate) => candidate.item.id === id)
-    if (index === -1) return
-
-    visible.splice(index, 1)
-    fillFromQueue()
-    renderState()
-    maybeShow()
-  }, EXIT_MS + 20)
+  // The renderer reports when the slide-down animation ends. The timeout is
+  // only a safety net in case the window is hidden or animations are disabled.
+  entry.exitTimer = setTimeout(() => finishExit(id), EXIT_MS + EXIT_FALLBACK_MS)
 }
 
-function openNotification(id: number): void {
+function finishExit(id: string): void {
+  const index = visible.findIndex((candidate) => candidate.item.id === id)
+  if (index === -1) return
+
+  const entry = visible[index]
+  if (!entry.item.exiting) return
+
+  if (entry.exitTimer) {
+    clearTimeout(entry.exitTimer)
+    entry.exitTimer = null
+  }
+
+  visible.splice(index, 1)
+  fillFromQueue()
+  renderState()
+  maybeShow()
+}
+
+function openNotification(id: string): void {
   const entry = visible.find((candidate) => candidate.item.id === id)
   if (!entry || entry.item.exiting) return
 
@@ -388,7 +456,10 @@ function openNotification(id: number): void {
 }
 
 function showLegacy(payload: PendingNotification): void {
-  if (!Notification.isSupported()) return
+  if (!Notification.isSupported()) {
+    showCustom(payload)
+    return
+  }
 
   const notification = new Notification({
     title: payload.title,
@@ -411,6 +482,13 @@ function showLegacy(payload: PendingNotification): void {
   notification.on('failed', cleanup)
 
   notification.show()
+
+  if (payload.sound) {
+    // The native notification stays silent; play the same resource sound used
+    // by the custom popups instead.
+    ensureWindow()
+    requestSound()
+  }
 }
 
 function isNotificationWindow(event: IpcMainEvent): boolean {

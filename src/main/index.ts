@@ -175,7 +175,9 @@ function createTray(): void {
               if (!hasUpdate) {
                 notify({
                   title: 'ZHUB is up to date',
-                  body: 'No app or list updates right now.'
+                  body: 'No app or list updates right now.',
+                  tone: 'success',
+                  section: 'settings'
                 })
               }
             })

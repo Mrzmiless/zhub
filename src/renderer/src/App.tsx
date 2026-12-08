@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type {
   AppInfo,
+  AppSection,
   CatalogItem,
   CatalogSnapshot,
   DownloadProgress,
   InstalledItem,
+  NotificationTone,
   Preferences,
   UpdateCheckResult,
   UpdateProgress
@@ -13,7 +15,6 @@ import { AdminUnlockDialog } from './components/AdminUnlockDialog'
 import { ConfirmDialog } from './components/ConfirmDialog'
 import { Sidebar, TAB_LABELS, type TabId } from './components/Sidebar'
 import { TitleBar } from './components/TitleBar'
-import { Toast, type ToastMessage } from './components/Toast'
 import { UpdatePrompt } from './components/UpdatePrompt'
 import { AdminPage } from './pages/AdminPage'
 import { CatalogPage } from './pages/CatalogPage'
@@ -35,7 +36,6 @@ export default function App() {
   const [installed, setInstalled] = useState<InstalledItem[]>([])
   const [progress, setProgress] = useState<Record<string, DownloadProgress>>({})
   const [info, setInfo] = useState<AppInfo | null>(null)
-  const [toast, setToast] = useState<ToastMessage | null>(null)
   const [booting, setBooting] = useState(true)
   const [bootMessage, setBootMessage] = useState('Loading ZHUB…')
   const [fatal, setFatal] = useState<string | null>(null)
@@ -57,13 +57,20 @@ export default function App() {
   const [adminError, setAdminError] = useState<string | null>(null)
 
   const notify = useCallback(
-    (text: string, tone: ToastMessage['tone'] = 'info'): void => {
-      setToast({ id: Date.now(), text, tone })
+    (
+      text: string,
+      tone: 'info' | 'success' | 'error' = 'info',
+      section?: AppSection
+    ): void => {
+      const title =
+        tone === 'error' ? 'Something went wrong' : tone === 'success' ? 'Done' : 'ZHUB'
+
+      void window.zhub
+        .showNotification({ title, body: text, tone, section })
+        .catch(() => undefined)
     },
     []
   )
-
-  const closeToast = useCallback(() => setToast(null), [])
 
   const openAdmin = useCallback((): void => {
     if (adminUnlocked) {
@@ -130,7 +137,7 @@ export default function App() {
           ? { ...current, catalog: { available: false, version: next.version } }
           : current
       )
-      notify(`List updated to ${next.version}.`)
+      notify(`List updated to ${next.version}.`, 'success', 'catalog')
 
       if (updates && !updates.app.available) {
         setShowUpdatePrompt(false)
@@ -175,7 +182,7 @@ export default function App() {
           if (errors.length > 0) {
             setUpdateError(errors.join(' '))
           } else if (prompt) {
-            notify('ZHUB is up to date. Nothing new.')
+            notify('ZHUB is up to date. Nothing new.', 'info', 'settings')
           }
         }
       } catch (error) {
@@ -272,12 +279,25 @@ export default function App() {
   }, [openAdmin])
 
   useEffect(() => {
+    return window.zhub.onNavigate((section) => {
+      setShowUpdatePrompt(false)
+
+      if (section === 'admin') {
+        openAdmin()
+        return
+      }
+
+      setTab(section)
+    })
+  }, [openAdmin])
+
+  useEffect(() => {
     const unsubscribe = window.zhub.onDownloadProgress((next) => {
       setProgress((current) => ({ ...current, [next.itemId]: next }))
 
       if (next.state === 'done') {
         void refreshInstalled()
-        notify(`${next.itemName} installed.`)
+        notify(`${next.itemName} installed.`, 'success', 'installed')
       }
     })
 
@@ -393,7 +413,7 @@ export default function App() {
           return next
         })
         await refreshInstalled()
-        notify(`${item.name} removed.`)
+        notify(`${item.name} removed.`, 'success', 'installed')
       } catch (error) {
         notify(errorMessage(error), 'error')
       }
@@ -421,6 +441,10 @@ export default function App() {
     [notify]
   )
 
+  const handleTestNotification = useCallback((tone: NotificationTone): void => {
+    void window.zhub.testNotification(tone)
+  }, [])
+
   const handleDownloadAppUpdate = useCallback(async (): Promise<void> => {
     if (appUpdateDownloading || appUpdateReady) return
     setAppUpdateDownloading(true)
@@ -430,7 +454,7 @@ export default function App() {
     try {
       await window.zhub.downloadAppUpdate()
       setAppUpdateReady(true)
-      notify('App update downloaded. Restart to install.')
+      notify('App update downloaded. Restart to install.', 'success', 'settings')
     } catch (error) {
       notify(errorMessage(error), 'error')
     } finally {
@@ -483,7 +507,7 @@ export default function App() {
             <div className="splash-logo">Z</div>
             <div className="splash-brand-text">
               <strong>ZHUB</strong>
-              <span>your hub</span>
+              <span>{window.zhub.appVersion ? `V${window.zhub.appVersion}` : '...'}</span>
             </div>
           </div>
 
@@ -508,8 +532,6 @@ export default function App() {
             </div>
           )}
         </div>
-
-        {toast ? <Toast toast={toast} onClose={closeToast} /> : null}
       </div>
     )
   }
@@ -535,7 +557,7 @@ export default function App() {
           onTab={setTab}
           activeDownloads={activeDownloads}
           installedCount={installed.length}
-          appVersion={info?.appVersion ?? ''}
+          appVersion={window.zhub.appVersion}
           showAdmin={adminUnlocked}
         />
 
@@ -592,6 +614,7 @@ export default function App() {
               onApplyCatalogUpdate={() => void applyCatalogUpdate()}
               onOpenLibrary={handleOpenLibrary}
               onOpenAdmin={openAdmin}
+              onTestNotification={handleTestNotification}
             />
           ) : null}
 
@@ -603,8 +626,6 @@ export default function App() {
             />
           ) : null}
         </main>
-
-        {toast ? <Toast toast={toast} onClose={closeToast} /> : null}
 
         {dialog?.kind === 'script' ? (
           <ConfirmDialog

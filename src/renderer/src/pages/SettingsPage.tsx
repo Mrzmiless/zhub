@@ -1,8 +1,17 @@
 import { useMemo, useRef, useState } from 'react'
-import { CheckCircle2, Download, FolderOpen, RefreshCw, RotateCw } from 'lucide-react'
+import {
+  AlertCircle,
+  CheckCircle2,
+  Download,
+  FolderOpen,
+  Info,
+  RefreshCw,
+  RotateCw
+} from 'lucide-react'
 import type {
   AppInfo,
   CatalogSnapshot,
+  NotificationTone,
   Preferences,
   UpdateCheckResult,
   UpdateProgress
@@ -30,6 +39,7 @@ interface SettingsPageProps {
   onApplyCatalogUpdate: () => void
   onOpenLibrary: () => void
   onOpenAdmin: () => void
+  onTestNotification: (tone: NotificationTone) => void
 }
 
 export function SettingsPage({
@@ -50,7 +60,8 @@ export function SettingsPage({
   onInstallAppUpdate,
   onApplyCatalogUpdate,
   onOpenLibrary,
-  onOpenAdmin
+  onOpenAdmin,
+  onTestNotification
 }: SettingsPageProps) {
   const [saving, setSaving] = useState(false)
   const [confirmScripts, setConfirmScripts] = useState(false)
@@ -364,6 +375,81 @@ export function SettingsPage({
 
         <section className="panel">
           <div className="panel-head">
+            <h2>Notifications</h2>
+            <span className={`badge${!preferences.useLegacyNotifications ? ' badge-success' : ''}`}>
+              {preferences.useLegacyNotifications ? 'Legacy' : 'Custom'}
+            </span>
+          </div>
+          <p className="muted small">
+            Custom popups appear at the bottom-right, never steal focus, and close
+            after 5 seconds unless you hover them.
+          </p>
+
+          <div className="setting-row">
+            <div>
+              <strong>Use legacy notifications</strong>
+              <p className="muted small">
+                Turns off the custom popup and uses the system notifications instead.
+              </p>
+            </div>
+            <Toggle
+              label="Use legacy notifications"
+              checked={preferences.useLegacyNotifications}
+              disabled={saving}
+              onChange={(checked) =>
+                void save({ ...preferences, useLegacyNotifications: checked })
+              }
+            />
+          </div>
+
+          <div className="setting-row">
+            <div>
+              <strong>Notification sound</strong>
+              <p className="muted small">
+                Plays the bundled notification sound for both custom and legacy
+                notifications.
+              </p>
+            </div>
+            <Toggle
+              label="Notification sound"
+              checked={preferences.notificationSound}
+              disabled={saving}
+              onChange={(checked) =>
+                void save({ ...preferences, notificationSound: checked })
+              }
+            />
+          </div>
+
+          <div className="panel-actions notification-test-actions">
+            <button
+              type="button"
+              className="button button-small"
+              onClick={() => onTestNotification('info')}
+            >
+              <Info size={12} strokeWidth={1.5} aria-hidden="true" />
+              Test info
+            </button>
+            <button
+              type="button"
+              className="button button-small"
+              onClick={() => onTestNotification('success')}
+            >
+              <CheckCircle2 size={12} strokeWidth={1.5} aria-hidden="true" />
+              Test success
+            </button>
+            <button
+              type="button"
+              className="button button-small"
+              onClick={() => onTestNotification('error')}
+            >
+              <AlertCircle size={12} strokeWidth={1.5} aria-hidden="true" />
+              Test error
+            </button>
+          </div>
+        </section>
+
+        <section className="panel">
+          <div className="panel-head">
             <h2>Install scripts</h2>
             <span className={`badge${preferences.allowScripts ? ' badge-success' : ''}`}>
               {preferences.allowScripts ? 'On' : 'Off'}
@@ -397,10 +483,10 @@ export function SettingsPage({
           </div>
 
           <ul className="checklist">
-            <li>Downloads only over HTTPS (or localhost while developing).</li>
+            <li>Downloads only over HTTPS</li>
             <li>Archives are protected against path traversal and symlinks.</li>
             <li>Files only ever get written inside the app library.</li>
-            <li>The renderer is sandboxed, no Node.js, with typed IPC.</li>
+            <li>The renderer is sandboxed</li>
           </ul>
         </section>
 

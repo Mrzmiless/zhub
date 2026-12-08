@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process'
 import { mkdir } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { app, BrowserWindow, ipcMain, shell } from 'electron'
-import type { AppInfo, Preferences } from '@shared/types'
+import type { AppInfo, NotificationInput, NotificationTone, Preferences } from '@shared/types'
 import { getPreferences, savePreferences } from '../services/preferences'
 import { listCatalog } from '../services/catalog'
 import {
@@ -19,7 +19,7 @@ import {
   validateCatalogForAdmin,
   verifyAdminPassword
 } from '../services/admin'
-import { notify } from '../services/notifications'
+import { dismissAllNotifications, notify } from '../services/notificationCenter'
 import { paths } from '../services/paths'
 import {
   applyCatalogUpdate,
@@ -32,8 +32,17 @@ import { checkUpdatesNow } from '../services/updateWatcher'
 const ID_PATTERN = /^[a-z0-9][a-z0-9._-]{0,63}$/
 
 export function registerIpcHandlers(): void {
+  ipcMain.on('app:version', (event) => {
+    event.returnValue = app.getVersion()
+  })
+
   ipcMain.handle('preferences:get', () => getPreferences())
-  ipcMain.handle('preferences:save', (_event, input: Preferences) => savePreferences(input))
+  ipcMain.handle('preferences:save', async (_event, input: Preferences) => {
+    const saved = await savePreferences(input)
+    // Switching to legacy means the custom popups should get out of the way.
+    if (saved.useLegacyNotifications) dismissAllNotifications()
+    return saved
+  })
 
   ipcMain.handle('catalog:get', () => listCatalog())
   ipcMain.handle('catalog:refresh', () => listCatalog())
@@ -65,7 +74,9 @@ export function registerIpcHandlers(): void {
         started = true
         notify({
           title: 'Download started',
-          body: `${item.name} is downloading.`
+          body: `${item.name} is downloading.`,
+          tone: 'info',
+          section: 'downloads'
         })
       }
 
@@ -73,13 +84,17 @@ export function registerIpcHandlers(): void {
         settled = true
         notify({
           title: 'Download complete',
-          body: `${item.name} installed successfully.`
+          body: `${item.name} is ready to open.`,
+          tone: 'success',
+          section: 'installed'
         })
       } else if (progress.state === 'error' && !settled) {
         settled = true
         notify({
           title: 'Download failed',
-          body: `${item.name}: ${progress.error ?? 'unknown error'}`
+          body: `${item.name}: ${progress.error ?? 'unknown error'}`,
+          tone: 'error',
+          section: 'downloads'
         })
       }
     })
@@ -175,6 +190,28 @@ export function registerIpcHandlers(): void {
     }
   )
 
+  ipcMain.handle('notifications:show', (_event, input: unknown) => {
+    if (!isNotificationInput(input)) throw new Error('Invalid notification.')
+    notify(input)
+  })
+
+  ipcMain.handle('notifications:test', (_event, tone: unknown) => {
+    const testTone: NotificationTone =
+      tone === 'success' || tone === 'error' ? tone : 'info'
+
+    notify({
+      title:
+        testTone === 'success'
+          ? 'Success notification'
+          : testTone === 'error'
+            ? 'Error notification'
+            : 'Info notification',
+      body: 'Notifications are working. Click to open Settings.',
+      tone: testTone,
+      section: 'settings'
+    })
+  })
+
   ipcMain.handle('updates:check', () => checkUpdatesNow())
   ipcMain.handle('updates:download-app', () => downloadAppUpdate())
   ipcMain.handle('updates:quit-and-install', () => {
@@ -240,4 +277,9 @@ function assertId(id: unknown): asserts id is string {
   if (typeof id !== 'string' || !ID_PATTERN.test(id)) {
     throw new Error('Invalid identifier.')
   }
+}
+
+function isNotificationInput(value: unknown): value is NotificationInput {
+  if (!value || typeof value !== 'object') return false
+  return typeof (value as NotificationInput).body === 'string'
 }
