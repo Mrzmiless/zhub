@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "version": "2026.12.09.1",
-  "updatedAt": "2026-12-09T22:42:32.408Z",
+  "version": "2026.12.09.2",
+  "updatedAt": "2026-12-09T22:53:59.454Z",
   "notes": "iOS apps added",
   "minAppVersion": "1.0.0",
   "items": [
@@ -47,6 +47,22 @@
       },
       "launch": {
         "executable": "iCloudSetup.exe"
+      }
+    },
+    {
+      "id": "test",
+      "name": "testzip",
+      "description": "",
+      "version": "1.0.0",
+      "kind": "pack",
+      "author": "zmiless",
+      "tags": [],
+      "artifact": {
+        "url": "https://cvws.icloud-content.com/B/AacvLW3G8rCPcx2n5d-norPTicg_ARPECzdAQQiNQhCi1dhtm5AwqsP6/Desktop.zip?o=Ar92Neb5tpf1bzpzqbcsPIe9_WaXE5KSgx8iCI9JaIsx&v=1&x=3&a=CAoghLSpxP_ook7DYBr7jHLRh2BvHTsAlo80GFDD__k3o6oSbxD3vIbopTQY95ni6aU0IgEAUgTTicg_WgQwqsP6aideA-qOmkyvSGlKCSOWUoSWc2G9ltvguo1jUOUmTd42OIdI_IR3GhJyJ9va7vRT1ilpSDroALP4uY7-de6kfaDXLXevgl1fJQBzg_O7KkC2pQ&e=1796860316&fl=&r=0dd4c1de-173c-4d9c-8370-1cc30e507f8f-1&k=2WSVYxi49i9EjWYHHEdjbA&ckc=com.apple.clouddocs&ckz=com.apple.CloudDocs&p=161&s=pZAGTInPDbYk7eL31DUIPq4Joqo",
+        "fileName": "Desktop.zip"
+      },
+      "install": {
+        "type": "archive"
       }
     }
   ]
