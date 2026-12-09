@@ -1,48 +1,52 @@
 {
   "schemaVersion": 2,
-  "version": "2026.12.08.1",
-  "updatedAt": "2026-12-08T22:11:23.869Z",
-  "notes": "Welcome added",
+  "version": "2026.12.09.1",
+  "updatedAt": "2026-12-09T22:42:32.408Z",
+  "notes": "iOS apps added",
   "minAppVersion": "1.0.0",
   "items": [
     {
-      "id": "welcome",
-      "name": "Welcome",
-      "description": "Welcome file to test",
-      "version": "1.0.0",
-      "kind": "tool",
-      "author": "zmiless",
-      "tags": [
-        "stuff"
-      ],
-      "sizeBytes": 14,
-      "artifact": {
-        "url": "https://raw.githubusercontent.com/Mrzmiless/zhub/refs/heads/main/items/hello.txt",
-        "fileName": "hello.txt"
-      },
-      "install": {
-        "type": "download"
-      }
-    },
-    {
-      "id": "factorioforge-install",
-      "name": "FF Installer",
-      "description": "Factoio Forge Installer",
+      "id": "itunes-web-installer",
+      "name": "ITunes Web Installer",
+      "description": "ITunes Web Installer for Iphones or any apple devices",
       "version": "1.0.0",
       "kind": "app",
       "author": "zmiless",
       "tags": [
-        "games"
+        "apple",
+        "ios"
       ],
       "artifact": {
-        "url": "https://store5.gofile.io/download/web/cfa0de65-081a-47e2-941d-1e9a8980905e/Factorio-Forge-Setup-1.0.4.exe",
-        "fileName": "Factorio-Forge-Setup-1.0.4.exe"
+        "url": "https://cvws.icloud-content.com/B/AWMxK4MGvIaVhCM7YXqBZYuNgbrlAYdl8YSVdRu5Bo9aXe_5_jmF4PsC/iTunes64Setup.exe?o=Agh18DcidVQ76eVx38CuZ9SATR0sQNAJCAxQ2nFyO5z-&v=1&x=3&a=CAogz3qZ2lA-eNaTeesMiIvZFlQXxNmD5aZ7q_5Ni58fmK8SbxCwuNvnpTQYsJW36aU0IgEAUgSNgbrlWgSF4PsCaicHPJT8n0pX_YPjqljiVUIQZZ90BrGaJr9SVEQhmuqGJWtQw2DOutNyJ4xaejsn7k3ywhc-0wYRjPQBwpur75brFSyrj34mXLuD-rrr_VLUFA&e=1796859611&fl=&r=dc61a5bc-10e9-48dd-afc1-7d3dec2d1bd8-1&k=HgZiOfwzQgI6r4zT9d0mZw&ckc=com.apple.clouddocs&ckz=com.apple.CloudDocs&p=161&s=S2Gggi5WhYiXFV-R0Rx8FmuzkPA",
+        "fileName": "iTunes64Setup.exe"
       },
       "install": {
         "type": "download"
       },
       "launch": {
-        "executable": "Factorio-Forge-Setup-1.0.4.exe"
+        "executable": "iTunes64Setup.exe"
+      }
+    },
+    {
+      "id": "icloud-web-installer",
+      "name": "ICloud Web Installer",
+      "description": "ICloud Web Installer",
+      "version": "1.0.0",
+      "kind": "app",
+      "author": "zmiless",
+      "tags": [
+        "apple",
+        "ios"
+      ],
+      "artifact": {
+        "url": "https://cvws.icloud-content.com/B/AabWa5TygSzC13Jv_srv_4O4mEPSAXpKxkLuUGPgvnbM9yPMeXkeKXhI/iCloudSetup.exe?o=AuW7_Vcs7dahbyWbzgV0IIgwwn3ptNCywpKJmgq-E--R&v=1&x=3&a=CAogCwlts70k8yhXugCLZRQvtP70fyOxgWYSiyUBeyLn1s0SbxDBuNvnpTQYwZW36aU0IgEAUgS4mEPSWgQeKXhIaicyS9vCQN9kfEnu_5NhMVHepOkb4vjVyZGWUEkscUA8v5k2HmPc0VFyJ29WMKlpe9a5qXlvBMx1TVrwY9_jf1_z9jLh65FHh1yAVjnoQIwvtw&e=1796859611&fl=&r=febdf53d-2a8b-4e4c-a644-b0ffec533cfe-1&k=TUFV3_-2M1WG6ynyX2jqFQ&ckc=com.apple.clouddocs&ckz=com.apple.CloudDocs&p=161&s=1gTt9P_z5yi8tKD8kGX4FLbtn9E",
+        "fileName": "iCloudSetup.exe"
+      },
+      "install": {
+        "type": "download"
+      },
+      "launch": {
+        "executable": "iCloudSetup.exe"
       }
     }
   ]
